@@ -136,11 +136,36 @@
   const dCtx = dCanvas?.getContext('2d') ?? null;
 
   let gl: WebGLRenderingContext | null = null;
+  let isSoftwareGL = false;
   const locs: Record<string, WebGLUniformLocation | null> = {};
 
   if (glCanvas) {
-    try { gl = glCanvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch {}
+    try { gl = glCanvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' }); } catch {}
+    if (gl) {
+      try {
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        const renderer = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
+        if (/swiftshader|llvmpipe|software|microsoft basic|subzero/i.test(renderer)) {
+          isSoftwareGL = true;
+          gl = null;
+        }
+      } catch {}
+    }
   }
+
+  // Static silky CSS gradient fallback for software WebGL / SwiftShader (0% CPU/GPU)
+  const applyStaticBg = () => {
+    const bgEl = document.querySelector('.ps3-xmb-bg') as HTMLElement | null;
+    if (!bgEl) return;
+    if (glCanvas) glCanvas.style.display = 'none';
+    if (fbCanvas) fbCanvas.style.display = 'none';
+    bgEl.style.background =
+      'radial-gradient(ellipse 90% 42% at 50% 48%, rgba(66, 201, 176, 0.24) 0%, rgba(126, 182, 255, 0.12) 38%, transparent 72%),' +
+      'radial-gradient(ellipse 70% 24% at 32% 52%, rgba(168, 255, 240, 0.16) 0%, transparent 66%),' +
+      'radial-gradient(ellipse 68% 22% at 72% 46%, rgba(126, 182, 255, 0.14) 0%, transparent 66%),' +
+      'linear-gradient(180deg, #010708 0%, #031114 48%, #010508 100%)';
+  };
+  if (isSoftwareGL) applyStaticBg();
 
   if (gl) {
     const vsSrc = 'attribute vec2 aPos; void main(){ gl_Position = vec4(aPos,0.0,1.0); }';
@@ -240,7 +265,7 @@
     } else { gl = null; }
   }
 
-  const fbCtx = !gl && fbCanvas ? fbCanvas.getContext('2d') : null;
+  const fbCtx = !gl && !isSoftwareGL && fbCanvas ? fbCanvas.getContext('2d') : null;
   const rgba = (a: number[], al = 1) => `rgba(${Math.round(a[0]*255)},${Math.round(a[1]*255)},${Math.round(a[2]*255)},${al})`;
 
   const drawFallback = (t: number) => {
@@ -281,15 +306,47 @@
     }));
   };
 
+  const GL_SCALE = 0.65;
+  const FRAME_MS = 1000 / 30;
+  let lastDrawTs = 0;
+  let rafId = 0;
+  let paused = false;
+
+  const isScrollBeyondWaves = () => window.scrollY > Math.max(1500, window.innerHeight * 2.1);
+  const shouldPause = () => isSoftwareGL || document.hidden || isScrollBeyondWaves();
+
   const resizeAll = () => {
-    // Soft XMB silk waves look razor-sharp at DPR 1.0 while cutting GPU pixel fill by up to 4x during scroll
-    const dpr = 1;
+    // Soft XMB silk waves look identical at 0.65x scale while cutting fragment shader fill by ~58%
     const w = window.innerWidth, h = window.innerHeight;
-    if (glCanvas) { glCanvas.width = w * dpr; glCanvas.height = h * dpr; }
-    if (fbCanvas) { fbCanvas.width = w; fbCanvas.height = h; }
+    if (gl && glCanvas) {
+      glCanvas.width = Math.max(320, Math.round(w * GL_SCALE));
+      glCanvas.height = Math.max(180, Math.round(h * GL_SCALE));
+      gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+    }
+    if (!isSoftwareGL && fbCanvas) { fbCanvas.width = Math.round(w * GL_SCALE); fbCanvas.height = Math.round(h * GL_SCALE); }
     if (dCanvas && dCtx) { dCanvas.width = w; dCanvas.height = h; dCtx.setTransform(1, 0, 0, 1, 0, 0); }
-    if (gl && glCanvas) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
     seedDust(cfg.dust);
+    if (isSoftwareGL && dCtx) drawDust(0);
+  };
+  const drawDust = (ts: number) => {
+    if (!dCtx) return;
+    const w = window.innerWidth, h = window.innerHeight;
+    dCtx.clearRect(0, 0, w, h);
+    const px = (smX - 0.5) * 26 * (cfg.parallax / 0.09);
+    const py = (smY - 0.5) * 18 * (cfg.parallax / 0.09);
+    for (const p of dust) {
+      if (!isSoftwareGL) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+        if (p.x < -10) p.x = w + 10;
+        if (p.x > w + 10) p.x = -10;
+      }
+      const alpha = p.a * (0.65 + 0.35 * Math.sin(ts * 0.002 + p.ph));
+      dCtx.beginPath();
+      dCtx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+      dCtx.arc(p.x - px * p.d, p.y - py * p.d, p.r, 0, Math.PI * 2);
+      dCtx.fill();
+    }
   };
   resizeAll();
   window.addEventListener('resize', resizeAll, { passive: true });
@@ -303,17 +360,24 @@
   }) as EventListener);
 
   const drawFrame = (ts: number) => {
+    rafId = 0;
+    if (paused) return;
+    if (lastDrawTs && ts - lastDrawTs < FRAME_MS - 1) {
+      if (!prefersReduced) rafId = requestAnimationFrame(drawFrame);
+      return;
+    }
+    lastDrawTs = ts;
     if (!lastTs) lastTs = ts;
-    const dt = Math.min(0.05, (ts - lastTs) * 0.001);
+    const dt = Math.min(0.06, (ts - lastTs) * 0.001);
     lastTs = ts;
     phaseTime += dt * cfg.speed;
 
     const target = getPal();
     (['bg', 'c1', 'c2', 'c3'] as const).forEach((k) => {
-      for (let i = 0; i < 3; i++) cur[k][i] += (target[k][i] - cur[k][i]) * 0.06;
+      for (let i = 0; i < 3; i++) cur[k][i] += (target[k][i] - cur[k][i]) * 0.1;
     });
-    smX += (mx - smX) * 0.06;
-    smY += (my - smY) * 0.06;
+    smX += (mx - smX) * 0.1;
+    smY += (my - smY) * 0.1;
 
     if (gl && glCanvas) {
       gl.uniform2f(locs.uRes, glCanvas.width, glCanvas.height);
@@ -338,26 +402,31 @@
       drawFallback(phaseTime);
     }
 
-    if (dCtx) {
-      const w = window.innerWidth, h = window.innerHeight;
-      dCtx.clearRect(0, 0, w, h);
-      const px = (smX - 0.5) * 26 * (cfg.parallax / 0.09);
-      const py = (smY - 0.5) * 18 * (cfg.parallax / 0.09);
-      for (const p of dust) {
-        p.x += p.vx; p.y += p.vy;
-        if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
-        if (p.x < -10) p.x = w + 10;
-        if (p.x > w + 10) p.x = -10;
-        const alpha = p.a * (0.65 + 0.35 * Math.sin(ts * 0.002 + p.ph));
-        dCtx.beginPath();
-        dCtx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
-        dCtx.arc(p.x - px * p.d, p.y - py * p.d, p.r, 0, Math.PI * 2);
-        dCtx.fill();
-      }
-    }
+    drawDust(ts);
 
-    if (!prefersReduced) requestAnimationFrame(drawFrame);
+    if (!prefersReduced && !paused) rafId = requestAnimationFrame(drawFrame);
   };
 
-  requestAnimationFrame(drawFrame);
+  const syncPauseState = () => {
+    const nextPaused = shouldPause();
+    if (nextPaused === paused) return;
+    paused = nextPaused;
+    if (paused) {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      lastTs = 0;
+      lastDrawTs = 0;
+    } else if (!prefersReduced) {
+      lastTs = 0;
+      lastDrawTs = 0;
+      if (!rafId) rafId = requestAnimationFrame(drawFrame);
+    }
+  };
+
+  document.addEventListener('visibilitychange', syncPauseState);
+  window.addEventListener('scroll', syncPauseState, { passive: true });
+
+  if (!isSoftwareGL) {
+    paused = shouldPause();
+    if (!paused) rafId = requestAnimationFrame(drawFrame);
+  }
 </script>
