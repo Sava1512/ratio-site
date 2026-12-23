@@ -1,0 +1,106 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('journal');
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry }
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+---
+<BaseLayout
+  title={`${d.id}: ${d.title}`}
+  description={`${d.device} (${d.revision}): ${d.task}. ${d.result}`}
+>
+  <section class="page-shell">
+    <div class="wrap">
+      <div class="bread">
+        <a href="/">RATIO</a><span>/</span><a href="/journal/">журнал</a><span>/</span><span>{d.id}</span>
+      </div>
+      <span class="page-kicker oxide">{d.id} · {d.format} · {d.date}</span>
+      <h1 class="page-h1">{d.title}</h1>
+    </div>
+  </section>
+
+  <section class="page-ice-band">
+    <div class="wrap three-col">
+      <div class="block-rule">
+        <h3>УСТРОЙСТВО И РЕВИЗИЯ</h3>
+        <div>{d.device} · {d.revision}</div>
+      </div>
+      <div class="block-rule">
+        <h3>СРОК ВЫПОЛНЕНИЯ</h3>
+        <div class="mono" style="font-size:18px;font-weight:600;">{d.duration}</div>
+      </div>
+      <div class="block-rule">
+        <h3>ФАКТИЧЕСКАЯ СТОИМОСТЬ</h3>
+        <div class="mono" style="font-size:18px;font-weight:600;">{d.cost}</div>
+        <div class="muted" style="font-size:12px;">{d.partsNote}</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-dark-band">
+    <div class="wrap">
+      <div class="xt2-plate" style="margin:0 0 36px;max-width:760px;">
+        <div class="xt2-top"><span>{d.id} · PHOTO SLOT</span><span>3:2 FRAME</span></div>
+        <div class="xt2-window" style="aspect-ratio:16/8;">
+          <div class="xt2-copy">
+            <div class="xt2-slot">FUJIFILM X-T2 · АВТОРСКИЙ КАДР</div>
+            <div class="xt2-label">{d.photoSlot}</div>
+          </div>
+        </div>
+        <div class="xt2-bot"><span>{d.format.toUpperCase()}</span><span>AVIF / WEBP</span></div>
+      </div>
+
+      <div class="two-col" style="margin-bottom:32px;">
+        <div class="block-rule">
+          <h3>ИСХОДНОЕ СОСТОЯНИЕ</h3>
+          <p style="margin:0;">{d.initialState}</p>
+        </div>
+        <div class="block-rule">
+          <h3>ДИАГНОСТИКА</h3>
+          <p style="margin:0;">{d.diagnostics}</p>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="block-rule">
+          <h3>ВЫПОЛНЕННЫЕ РАБОТЫ</h3>
+          <ul style="padding-left:18px;margin:0;line-height:1.8;">
+            {d.workDone.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+        <div class="block-rule">
+          <h3>РЕЗУЛЬТАТ</h3>
+          <p style="margin:0;">{d.result}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-shell">
+    <div class="wrap">
+      <div class="prose">
+        <Content />
+      </div>
+
+      {d.relatedServices.length > 0 && (
+        <div class="block-rule" style="margin-top:36px;">
+          <h3>СВЯЗАННЫЕ УСЛУГИ</h3>
+          <div class="btn-row">
+            {d.relatedServices.map((url) => (
+              <a href={url} class="btn btn-ghost">{url} →</a>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>

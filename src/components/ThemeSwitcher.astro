@@ -1,0 +1,53 @@
+---
+const palettes = [
+  { id: 'emerald', label: 'Aurora Emerald', dot: '#7EE8D4' },
+  { id: 'ps3', label: 'PS3 Blue', dot: '#7EC8FF' },
+  { id: 'pearl', label: 'Midnight Pearl', dot: '#F3A4CF' },
+  { id: 'rose', label: 'Obsidian Rose', dot: '#F4D38D' }
+];
+---
+<div class="theme-dock" id="theme-dock" role="region" aria-label="Тема XMB">
+  <div class="td-label mono" id="td-label">Aurora Emerald</div>
+  <div class="td-dots">
+    {palettes.map((p) => (
+      <button
+        type="button"
+        class={`td-dot ${p.id === 'emerald' ? 'active' : ''}`}
+        data-pal={p.id}
+        data-label={p.label}
+        aria-label={p.label}
+        title={p.label}
+        style={`--dot:${p.dot};`}
+      ></button>
+    ))}
+  </div>
+</div>
+
+<script>
+  const dock = document.getElementById('theme-dock');
+  const label = document.getElementById('td-label');
+  const KEY = 'ratio_ps3_palette';
+
+  const apply = (id: string) => {
+    const btn = dock?.querySelector(`[data-pal="${id}"]`) as HTMLButtonElement | null;
+    const valid = btn ? id : 'emerald';
+    document.documentElement.dataset.palette = valid;
+    try { localStorage.setItem(KEY, valid); } catch {}
+    dock?.querySelectorAll('.td-dot').forEach((b) => {
+      b.classList.toggle('active', (b as HTMLElement).dataset.pal === valid);
+    });
+    const activeBtn = dock?.querySelector(`[data-pal="${valid}"]`) as HTMLElement | null;
+    if (label && activeBtn?.dataset.label) label.textContent = activeBtn.dataset.label;
+  };
+
+  let saved = 'emerald';
+  try { saved = localStorage.getItem(KEY) || 'emerald'; } catch {}
+  apply(saved);
+
+  dock?.querySelectorAll('.td-dot').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = (btn as HTMLElement).dataset.pal || 'emerald';
+      apply(id);
+    });
+  });
+</script>

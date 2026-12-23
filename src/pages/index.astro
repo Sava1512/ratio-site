@@ -1,0 +1,481 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SlotCanvas from '../components/SlotCanvas.astro';
+import { siteConfig } from '../data/catalog';
+
+const slotDir = path.resolve(process.cwd(), 'public/media/slots');
+const findSlotMedia = (id: string) => {
+  const webm = fs.existsSync(path.join(slotDir, `${id}.webm`)) ? `/media/slots/${id}.webm` : null;
+  const mp4 = fs.existsSync(path.join(slotDir, `${id}.mp4`)) ? `/media/slots/${id}.mp4` : null;
+  return webm || mp4 ? { webm, mp4 } : null;
+};
+
+const tgOrder = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравствуйте! Хочу оформить заявку через сайт RATIO.\nУстройство:\nЗадача:')}`;
+const tgChat = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравствуйте! Есть вопрос по ремонту / настройке консоли.')}`;
+
+const consoleSlots: Array<{
+  id: string;
+  scene: 'x86' | 'android' | 'linux' | 'switch' | 'vita' | 'n3ds';
+  name: string;
+  sub: string;
+  tag: string;
+  href: string;
+  media: { webm: string | null; mp4: string | null } | null;
+}> = [
+  { id: 'x86-handheld', scene: 'x86',     name: 'SteamOS / Win',   sub: 'Deck · Ally · Legion · GPD',      tag: 'X86 / DUAL-BOOT',    href: '/devices/steam-deck/' },
+  { id: 'android',      scene: 'android', name: 'Android-консоли', sub: 'Odin · Pocket · Retroid · RG',    tag: 'ANDROID / ЛАУНЧЕР', href: '/devices/retroid-pocket/' },
+  { id: 'linux',        scene: 'linux',   name: 'Linux-консоли',   sub: 'Anbernic XX · TrimUI · Miyoo',         tag: 'LINUX / РЕТРО',      href: '/devices/anbernic/' },
+  { id: 'switch',       scene: 'switch',  name: 'Nintendo Switch', sub: 'OLED · Lite · v1 / v2',                tag: 'РЕМОНТ И ТО',        href: '/devices/nintendo-switch/' },
+  { id: 'vita',         scene: 'vita',    name: 'PS Vita / PSP',   sub: 'Vita 1000/2000 · PSP 1–3k',            tag: 'SONY',               href: '/devices/ps-vita/' },
+  { id: 'n3ds',         scene: 'n3ds',    name: 'Nintendo 3DS',    sub: '3DS · New 3DS XL · 2DS',               tag: 'DUAL-SCREEN',        href: '/devices/nintendo-3ds/' }
+].map((s) => ({ ...s, media: findSlotMedia(s.id) }));
+
+const remoteMedia = findSlotMedia('remote');
+
+const brandsRow1 = ['STEAM DECK', 'ROG ALLY', 'LEGION GO', 'MSI CLAW', 'GPD', 'AYANEO', 'VALVE', 'ASUS', 'LENOVO'];
+const brandsRow2 = ['AYN ODIN', 'RETROID POCKET', 'ANBERNIC', 'TRIMUI', 'MIYOO', 'SWITCH', '3DS', 'PS VITA', 'PSP'];
+---
+<BaseLayout
+  title="RATIO — ремонт и настройка портативных консолей в СПб и по России"
+  description="Инженерная мастерская RATIO: ремонт, апгрейд SSD, Dual-boot SteamOS/Windows и дистанционная настройка Steam Deck, ROG Ally, Legion Go, Retroid, Anbernic и Switch."
+>
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-kicker">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 7h10l-3 4H4l1-4Z" fill="#FFFFFF"/>
+          <path d="M9 13h10l-1 4H8l1-4Z" class="accent-fill"/>
+        </svg>
+        <span>{siteConfig.brand}</span>
+      </div>
+
+      <h1 class="hero-title">
+        Ремонт и настройка
+        <span class="lime hero-rotator" id="brand-rotator" data-fx="type" data-color="turq" aria-live="polite">портативных консолей</span>
+        в СПб и по России
+      </h1>
+
+      <div class="hero-ctas">
+        <a href={tgOrder} target="_blank" rel="noopener noreferrer" class="pill-lime">
+          Оформить заявку
+        </a>
+        <a href={tgChat} target="_blank" rel="noopener noreferrer" class="pill-glass">
+          Связаться с нами
+        </a>
+        <a href="/about/" class="pill-glass">
+          О нас
+        </a>
+      </div>
+
+      <div class="console-strip" aria-label="Выбор консоли">
+        {consoleSlots.map((slot, i) => (
+          <a href={slot.href} class={`console-slot spotlight-surface tilt-card has-canvas ${slot.media ? 'has-video' : ''}`} aria-label={`Выбрать ${slot.name}`}>
+            <SlotCanvas scene={slot.scene} hidden={Boolean(slot.media)} />
+            {slot.media && (
+              <video class="slot-video" data-slot-id={slot.id} data-hover-play muted loop playsinline preload="auto" aria-hidden="true">
+                {slot.media.webm && <source src={slot.media.webm} type="video/webm" />}
+                {slot.media.mp4 && <source src={slot.media.mp4} type="video/mp4" />}
+              </video>
+            )}
+            <div class="cs-head">
+              <div class="cs-head-text">
+                <div class="cs-name">{slot.name}</div>
+                <div class="cs-sub">{slot.sub}</div>
+              </div>
+              <span class="cs-pill">{slot.tag}</span>
+            </div>
+            <div class="cs-empty-foot">
+              <span>0{i + 1}</span>
+              <span>выбрать →</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <h2 class="sec-h2" data-reveal>Почему выбирают нашу мастерскую.</h2>
+
+      <div class="bento-2">
+        <article class="bento-card spotlight-surface tilt-card" data-reveal>
+          <span class="bc-eyebrow">Индивидуальный подход</span>
+          <h3 class="bc-title">Один мастер ведёт устройство от диагностики до выдачи</h3>
+          <div class="bc-media-pair" aria-hidden="true">
+            <div class="empty-media"></div>
+            <div class="empty-media"></div>
+          </div>
+        </article>
+
+        <article class="bento-card spotlight-surface tilt-card" data-reveal>
+          <span class="bc-eyebrow">Доверие и прозрачность</span>
+          <h3 class="bc-title">Реальные выполненные работы и подтверждённые отзывы на Авито.</h3>
+          <div class="bc-stat">
+            <span class="bc-num">1:1</span>
+            {siteConfig.avitoUrl ? (
+              <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="text-link">
+                Смотреть отзывы на Авито ↗
+              </a>
+            ) : (
+              <a href="/journal/" class="text-link">
+                Смотреть журнал работ →
+              </a>
+            )}
+          </div>
+          <div class="bc-media-pair" aria-hidden="true">
+            <div class="empty-media land"></div>
+            <div class="empty-media land"></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="marquee-head" data-reveal>
+        <h2 class="sec-h2">Работаем с <span class="lime">ведущими</span> платформами</h2>
+        <a href="/devices/" class="pill-glass">Все устройства</a>
+      </div>
+
+      <div class="tile-marquee" aria-label="Поддерживаемые бренды" data-reveal>
+        <div class="tile-track">
+          {[...brandsRow1, ...brandsRow1].map((b) => (
+            <a href="/devices/" class="brand-tile">{b}</a>
+          ))}
+        </div>
+        <div class="tile-track rev">
+          {[...brandsRow2, ...brandsRow2].map((b) => (
+            <a href="/devices/" class="brand-tile">{b}</a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="pricing">
+    <div class="wrap">
+      <div class="center-head" data-reveal>
+        <span class="badge-pill">Прайс и форматы работ</span>
+        <h2 class="sec-h2">Прозрачные цены.</h2>
+        <p class="center-sub">Без скрытых комиссий. Запчасти и расходники всегда учитываются отдельно.</p>
+        <a href={tgChat} target="_blank" rel="noopener noreferrer" class="pill-glass">Связаться сейчас</a>
+      </div>
+
+      <div class="price-grid">
+        <article class="price-card spotlight-surface tilt-card" data-reveal>
+          <div class="pc-top">
+            <span class="pc-tier">Софт и удалёнка</span>
+          </div>
+          <div class="pc-price">от 1 500 ₽</div>
+          <div class="pc-note">за настройку · онлайн по РФ</div>
+          <a href={tgOrder} target="_blank" rel="noopener noreferrer" class="pill-glass pc-btn">Оформить заявку</a>
+          <ul class="pc-list">
+            <li><span class="chk-icon">✓</span><span>Дистанционная настройка без пересылки</span></li>
+            <li><span class="chk-icon">✓</span><span>Оболочки, EmuDeck и профили управления</span></li>
+            <li><span class="chk-icon">✓</span><span>Оптимизация драйверов и питания</span></li>
+            <li><span class="chk-icon">✓</span><span>Короткая памятка после настройки</span></li>
+            <li><span class="chk-icon">✓</span><span>Срок выполнения: 1 день</span></li>
+          </ul>
+        </article>
+
+        <article class="price-card featured spotlight-surface tilt-card" data-reveal>
+          <div class="pc-top">
+            <span class="pc-tier">Dual-boot / Апгрейд</span>
+            <span class="pc-tag">Популярное</span>
+          </div>
+          <div class="pc-price">3 500 ₽</div>
+          <div class="pc-note">фиксированная · или SSD от 2 200 ₽*</div>
+          <a href={tgOrder} target="_blank" rel="noopener noreferrer" class="pill-lime pc-btn">Оформить заявку</a>
+          <ul class="pc-list">
+            <li><span class="chk-icon">✓</span><span>SteamOS + Windows 11 на одном диске</span></li>
+            <li><span class="chk-icon">✓</span><span>Замена SSD 2230 с переносом системы</span></li>
+            <li><span class="chk-icon">✓</span><span>Драйверы APU, звука, Wi-Fi и сна</span></li>
+            <li><span class="chk-icon">✓</span><span>Пример кейса EXP-041: 4 200 ₽ (SSD + ТО)</span></li>
+            <li><span class="chk-icon">✓</span><span>Срок выполнения: 1 день</span></li>
+          </ul>
+        </article>
+
+        <article class="price-card spotlight-surface tilt-card" data-reveal>
+          <div class="pc-top">
+            <span class="pc-tier">Ремонт и ТО</span>
+          </div>
+          <div class="pc-price">Индивидуально</div>
+          <div class="pc-note">смета до начала работ · СПб</div>
+          <a href={tgOrder} target="_blank" rel="noopener noreferrer" class="pill-glass pc-btn">Оформить заявку</a>
+          <ul class="pc-list">
+            <li><span class="chk-icon">✓</span><span>ТО охлаждения и чистка: 2 000 ₽</span></li>
+            <li><span class="chk-icon">✓</span><span>Замена аккумулятора: 2 500 – 4 500 ₽*</span></li>
+            <li><span class="chk-icon">✓</span><span>Стики, кнопки, разъёмы Type-C</span></li>
+            <li><span class="chk-icon">✓</span><span>Диагностика после падения или залития</span></li>
+            <li><span class="chk-icon">✓</span><span>Фотофиксация ключевых этапов</span></li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="spotlight spotlight-surface" data-reveal>
+        <div>
+          <span class="sp-kicker">Дистанционно по всей России</span>
+          <h2 class="sp-title">Настройка и поддержка из любого города</h2>
+          <p class="sp-text">
+            Для программных задач не нужно отправлять консоль в Санкт-Петербург. Согласовываем удобное время,
+            проходим по понятному чек-листу и проверяем результат вместе в Telegram.
+          </p>
+          <div class="btn-row">
+            <a href="/remote/" class="pill-lime">Подробнее об удалёнке</a>
+            <a href="/journal/" class="pill-glass">Журнал работ</a>
+          </div>
+        </div>
+
+        <div class={`sp-frame has-canvas ${remoteMedia ? 'has-video' : ''}`} aria-label="Анимация онлайн-сессии">
+          <SlotCanvas scene="remote" hidden={Boolean(remoteMedia)} />
+          {remoteMedia && (
+            <video class="slot-video" data-hover-play muted loop playsinline preload="metadata" aria-hidden="true">
+              {remoteMedia.webm && <source src={remoteMedia.webm} type="video/webm" />}
+              {remoteMedia.mp4 && <source src={remoteMedia.mp4} type="video/mp4" />}
+            </video>
+          )}
+          <div class="cs-head">
+            <div class="cs-name">Онлайн-сессия</div>
+            <div class="cs-sub">СПб ↔ любой город РФ</div>
+            <span class="cs-pill">{remoteMedia ? 'ВИДЕО' : 'ОНЛАЙН-КАНАЛ'}</span>
+          </div>
+          <div class="cs-empty-foot">
+            <span>RATIO</span>
+            <span>60 FPS</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // Hover-only playback for card videos (sleek idle frame → snappy wake on cursor hover)
+  document.querySelectorAll<HTMLVideoElement>('video[data-hover-play]').forEach((vid) => {
+    const setupVideo = () => {
+      // Auto-speed 8s Veo clips down to ~4.4s; keep native 4s clips at 1.0x
+      vid.playbackRate = vid.duration > 5.5 ? 1.8 : 1.0;
+      try { if (vid.paused && vid.currentTime < 0.04) vid.currentTime = 0.04; } catch {}
+    };
+    if (vid.readyState >= 1) setupVideo();
+    else vid.addEventListener('loadedmetadata', setupVideo, { once: true });
+
+    const host = vid.closest('.console-slot, .sp-frame');
+    if (!host) return;
+    host.addEventListener('pointerenter', () => {
+      host.classList.add('is-playing');
+      vid.play().catch(() => {});
+    });
+    host.addEventListener('pointerleave', () => {
+      host.classList.remove('is-playing');
+      vid.pause();
+      try { vid.currentTime = 0.04; } catch {}
+    });
+  });
+
+  const el = document.getElementById('brand-rotator');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const brands = [
+    'портативных консолей',
+    'Steam Deck',
+    'ROG Ally',
+    'Legion Go',
+    'Nintendo Switch',
+    'Anbernic',
+    'Retroid Pocket',
+    'AYN Odin',
+    'Nintendo 3DS',
+    'PS Vita / PSP',
+    'Miyoo Mini',
+    'TrimUI',
+    'MSI Claw',
+    'GPD / AYANEO'
+  ];
+
+  const PALETTES: Record<string, number[][]> = {
+    turq:  [[168,247,240],[93,235,226],[44,213,207],[31,182,189],[74,224,220],[138,243,238]],
+    prism: [[243,164,207],[183,155,245],[137,180,248],[107,211,222],[180,204,115],[242,207,120],[235,156,198]],
+    pearl: [[255,255,255],[226,236,255],[255,255,255],[212,226,248]]
+  };
+
+  const sample = (cols: number[][], t: number) => {
+    const sc = Math.max(0, Math.min(1, t)) * (cols.length - 1);
+    const i = Math.floor(sc), f = sc - i;
+    const a = cols[i], b = cols[Math.min(cols.length - 1, i + 1)];
+    return `rgb(${Math.round(a[0]+(b[0]-a[0])*f)},${Math.round(a[1]+(b[1]-a[1])*f)},${Math.round(a[2]+(b[2]-a[2])*f)})`;
+  };
+
+  interface FxCfg { fx: string; color: string; dur: number; hold: number; blur: number; stagger: number; }
+  let fxCfg: FxCfg = {
+    fx: 'type', color: 'turq', dur: 1200, hold: 2000, blur: 10, stagger: 0,
+    ...((window as any).__RATIO_TEXT_FX__ || {})
+  };
+
+  if (el && !reduced) {
+    let idx = 0;
+    let timer = 0;
+    let exitTimer = 0;
+    let runToken = 0;
+    // Use seamless single-word layer when stagger === 0 (so the live 3-stop gradient flows across the whole word!)
+    const isPerCharMode = () =>
+      (fxCfg.fx === 'focus' || fxCfg.fx === 'wave' || fxCfg.fx === 'type') && fxCfg.stagger > 0;
+
+    const applyCssVars = () => {
+      el.dataset.fx = fxCfg.fx;
+      el.dataset.color = fxCfg.color;
+      el.style.setProperty('--fx-dur', `${fxCfg.dur}ms`);
+      el.style.setProperty('--fx-blur', `${fxCfg.blur}px`);
+    };
+
+    const getAccentPalette = (): number[][] => {
+      if (fxCfg.color === 'prism') return PALETTES.prism;
+      if (fxCfg.color === 'pearl') return PALETTES.pearl;
+      // Custom zone-2 text color from ColorLab (or zone-3 ui if 'theme')
+      const hex = getComputedStyle(document.documentElement)
+        .getPropertyValue(fxCfg.color === 'theme' ? '--lime' : '--c-text')
+        .trim() || '#2CD5CF';
+      const clean = hex.replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+      const n = parseInt(full, 16);
+      if (Number.isNaN(n)) return PALETTES.turq;
+      const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+      return [
+        [Math.min(255, r + 95), Math.min(255, g + 95), Math.min(255, b + 95)],
+        [Math.min(255, r + 40), Math.min(255, g + 40), Math.min(255, b + 40)],
+        [r, g, b],
+        [Math.max(0, r - 35), Math.max(0, g - 25), Math.max(0, b - 15)],
+        [Math.min(255, r + 60), Math.min(255, g + 60), Math.min(255, b + 60)]
+      ];
+    };
+
+    const colorizeLayer = (layer: HTMLElement, text: string) => {
+      layer.innerHTML = '';
+      if (isPerCharMode()) {
+        const pal = getAccentPalette();
+        const chars = Array.from(text);
+        const denom = Math.max(1, chars.length - 1);
+        chars.forEach((ch, i) => {
+          const sp = document.createElement('span');
+          sp.className = 'br-char';
+          sp.textContent = ch === ' ' ? '\u00A0' : ch;
+          sp.style.setProperty('--ch-col', sample(pal, i / denom));
+          layer.appendChild(sp);
+        });
+      } else {
+        const span = document.createElement('span');
+        span.className = 'br-word';
+        span.textContent = text;
+        layer.appendChild(span);
+      }
+    };
+
+    const transitionTo = (nextIdx: number, instant = false, hardReset = false) => {
+      const myToken = ++runToken;
+      window.clearTimeout(timer);
+      window.clearTimeout(exitTimer);
+      applyCssVars();
+      idx = (nextIdx + brands.length) % brands.length;
+      const text = brands[idx];
+
+      // Hard cleanup removes EVERY old layer (fixes double-stamped overlap!)
+      if (instant || hardReset) {
+        el.innerHTML = '';
+      } else {
+        el.querySelectorAll('.br-layer.is-leaving').forEach((l) => l.remove());
+      }
+
+      const prev = (!instant && !hardReset) ? (el.querySelector('.br-layer.is-live') as HTMLElement | null) : null;
+      const isChar = isPerCharMode();
+
+      const mountIncoming = () => {
+        if (myToken !== runToken) return;
+        if (isChar) el.querySelectorAll('.br-layer').forEach((l) => l.remove());
+
+        const layer = document.createElement('span');
+        layer.className = `br-layer mode-${fxCfg.fx} is-live`;
+        colorizeLayer(layer, text);
+        el.appendChild(layer);
+        const nodes = Array.from(layer.querySelectorAll(isChar ? '.br-char' : '.br-word')) as HTMLElement[];
+
+        if (instant) {
+          nodes.forEach((n) => n.classList.add('is-in'));
+        } else {
+          void layer.offsetWidth;
+          nodes.forEach((n, i) => {
+            n.style.transitionDelay = isChar ? `${i * fxCfg.stagger}ms` : '0ms';
+            n.classList.add('is-in');
+          });
+        }
+
+        const inTotal = instant ? 0 : fxCfg.dur + (isChar ? nodes.length * fxCfg.stagger : 0);
+        timer = window.setTimeout(() => transitionTo(idx + 1, false, false), inTotal + fxCfg.hold);
+      };
+
+      if (prev) {
+        prev.classList.remove('is-live');
+        prev.classList.add('is-leaving');
+        const pIsChar = prev.querySelectorAll('.br-char').length > 0;
+        const pNodes = Array.from(prev.querySelectorAll(pIsChar ? '.br-char' : '.br-word')) as HTMLElement[];
+        pNodes.forEach((n, i) => {
+          n.style.transitionDelay = pIsChar ? `${i * Math.round(fxCfg.stagger * 0.35)}ms` : '0ms';
+          n.classList.remove('is-in');
+          n.classList.add('is-out');
+        });
+        const fadeOutMs = Math.min(480, Math.round(fxCfg.dur * 0.55));
+        if (isChar || fxCfg.fx === 'type') {
+          exitTimer = window.setTimeout(() => {
+            prev.remove();
+            mountIncoming();
+          }, fadeOutMs);
+        } else {
+          exitTimer = window.setTimeout(() => prev.remove(), fxCfg.dur + 120);
+          mountIncoming();
+        }
+      } else {
+        mountIncoming();
+      }
+    };
+
+    transitionTo(0, true, true);
+
+    window.addEventListener('ratio:text-fx', ((e: CustomEvent<FxCfg & { replay?: boolean }>) => {
+      const prevFx = fxCfg.fx;
+      const prevCol = fxCfg.color;
+      const prevStag = fxCfg.stagger;
+      fxCfg = { ...fxCfg, ...e.detail };
+      applyCssVars();
+      if (e.detail.replay || prevFx !== fxCfg.fx || (prevStag === 0) !== (fxCfg.stagger === 0)) {
+        transitionTo(idx, false, true);
+      } else if (prevCol !== fxCfg.color) {
+        const active = el.querySelector('.br-layer.is-live') as HTMLElement | null;
+        if (active) {
+          colorizeLayer(active, brands[idx]);
+          active.querySelectorAll('.br-char, .br-word').forEach((n) => n.classList.add('is-in'));
+        }
+      } else {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => transitionTo(idx + 1, false, false), fxCfg.hold);
+      }
+    }) as EventListener);
+
+    window.addEventListener('ratio:colors', () => {
+      const active = el.querySelector('.br-layer.is-live') as HTMLElement | null;
+      if (active && isPerCharMode()) {
+        colorizeLayer(active, brands[idx]);
+        active.querySelectorAll('.br-char').forEach((n) => n.classList.add('is-in'));
+      }
+    });
+
+    window.addEventListener('ratio:text-fx-next', () => {
+      transitionTo(idx + 1, false, true);
+    });
+  }
+</script>

@@ -1,0 +1,16 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+.astro/
+deploy_yandex_s3/
+
+# Heavy raw generation intermediates (kept locally, not pushed)
+raw_videos/
+raw_refs/
+ready_frames/
+
+# Local OS / logs / temp
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

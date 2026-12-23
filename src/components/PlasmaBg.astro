@@ -1,0 +1,363 @@
+<div class="plasma-bg ps3-xmb-bg" aria-hidden="true">
+  <canvas id="xmb-gl" class="xmb-canvas"></canvas>
+  <canvas id="xmb-fb" class="xmb-canvas"></canvas>
+  <canvas id="xmb-dust" class="xmb-canvas"></canvas>
+  <div class="xmb-vignette" id="xmb-vignette"></div>
+</div>
+
+<script>
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  export interface WaveCfg {
+    amp: number;
+    freq: number;
+    speed: number;
+    sharp: number;
+    offsetY: number;
+    spread: number;
+    sheet: number;
+    halo: number;
+    intensity: number;
+    parallax: number;
+    dust: number;
+    veil: number;
+  }
+
+  const rand = (min: number, max: number, dec = 2) =>
+    Number((min + Math.random() * (max - min)).toFixed(dec));
+
+  const randomBoundedCfg = (): WaveCfg => ({
+    amp: rand(0.07, 0.102, 3),
+    freq: rand(3.5, 5.0, 2),
+    speed: rand(0.20, 0.60, 2),
+    sharp: Math.round(rand(75, 110, 0)),
+    offsetY: 0.46,
+    spread: rand(0.01, 0.12, 3),
+    sheet: rand(0.0, 0.22, 2),
+    halo: rand(0.0, 0.30, 2),
+    intensity: rand(0.35, 1.10, 2),
+    parallax: 0.05,
+    dust: Math.round(rand(50, 100, 0)),
+    veil: 0.00
+  });
+
+  const DEFAULT_CFG: WaveCfg = {
+    amp: 0.088,
+    freq: 4.2,
+    speed: 0.34,
+    sharp: 88,
+    offsetY: 0.46,
+    spread: 0.065,
+    sheet: 0.12,
+    halo: 0.20,
+    intensity: 0.85,
+    parallax: 0.05,
+    dust: 72,
+    veil: 0.00
+  };
+
+  // Fresh bounded random lines on every site open
+  let cfg: WaveCfg = randomBoundedCfg();
+
+  (window as any).__RATIO_WAVE_DEFAULT__ = DEFAULT_CFG;
+  (window as any).__RATIO_WAVE_RANDOM__ = randomBoundedCfg;
+  (window as any).__RATIO_WAVE_CFG__ = cfg;
+
+  const vignette = document.getElementById('xmb-vignette');
+  const applyVeil = () => {
+    if (!vignette) return;
+    const v = Math.max(0, Math.min(0.95, cfg.veil));
+    vignette.style.background =
+      `radial-gradient(ellipse 62% 38% at 50% 36%, rgba(1, 5, 16, ${v.toFixed(2)}) 0%, rgba(1, 5, 16, ${(v * 0.38).toFixed(2)}) 56%, transparent 100%),` +
+      `radial-gradient(ellipse 88% 66% at 50% 42%, transparent 28%, rgba(0, 0, 0, 0.64) 100%),` +
+      `linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, transparent 18%, transparent 80%, rgba(0, 0, 0, 0.7) 100%)`;
+  };
+  applyVeil();
+
+  const THEMES: Record<string, { bg: number[]; c1: number[]; c2: number[]; c3: number[] }> = {
+    ps3:     { bg: [0.004, 0.020, 0.072], c1: [0.28, 0.65, 1.00], c2: [0.68, 0.90, 1.00], c3: [0.94, 0.98, 1.00] },
+    pearl:   { bg: [0.008, 0.012, 0.030], c1: [0.95, 0.64, 0.81], c2: [0.56, 0.77, 0.99], c3: [0.96, 0.97, 1.00] },
+    rose:    { bg: [0.022, 0.006, 0.020], c1: [0.95, 0.50, 0.74], c2: [0.96, 0.82, 0.55], c3: [1.00, 0.92, 0.96] },
+    emerald: { bg: [0.004, 0.028, 0.028], c1: [0.42, 0.91, 0.82], c2: [0.62, 0.76, 1.00], c3: [0.92, 1.00, 0.98] }
+  };
+
+  const hexToNorm = (hex: string): [number, number, number] => {
+    const clean = hex.replace('#', '');
+    const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+    const n = parseInt(full, 16);
+    if (Number.isNaN(n)) return [0.36, 0.71, 1.0];
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  };
+
+  let customWaveHex: string | null = '#42C9B0';
+  let customWave2Hex: string | null = '#7EB6FF';
+  try {
+    const savedCol = JSON.parse(localStorage.getItem('ratio_ps3_colors_v2') || 'null');
+    if (savedCol?.wave) customWaveHex = savedCol.wave;
+    if (savedCol?.wave2) customWave2Hex = savedCol.wave2;
+  } catch {}
+  window.addEventListener('ratio:colors', ((e: CustomEvent<{ wave?: string; wave2?: string }>) => {
+    if (e.detail?.wave) customWaveHex = e.detail.wave;
+    if (e.detail?.wave2) customWave2Hex = e.detail.wave2;
+  }) as EventListener);
+
+  const getPal = () => {
+    const base = THEMES[document.documentElement.dataset.palette || 'emerald'] || THEMES.emerald;
+    if (!customWaveHex) return base;
+    const c1 = hexToNorm(customWaveHex);
+    const c2 = customWave2Hex
+      ? hexToNorm(customWave2Hex)
+      : [Math.min(1, c1[0] * 0.65 + 0.35), Math.min(1, c1[1] * 0.65 + 0.35), Math.min(1, c1[2] * 0.65 + 0.35)];
+    return {
+      bg: [c1[0] * 0.035, c1[1] * 0.05, c1[2] * 0.06],
+      c1,
+      c2,
+      c3: [Math.min(1, c1[0] * 0.2 + c2[0] * 0.15 + 0.68), Math.min(1, c1[1] * 0.2 + c2[1] * 0.15 + 0.68), Math.min(1, c1[2] * 0.2 + c2[2] * 0.15 + 0.68)]
+    };
+  };
+  const initPal = getPal();
+  const cur = { bg: [...initPal.bg], c1: [...initPal.c1], c2: [...initPal.c2], c3: [...initPal.c3] };
+
+  let mx = 0.5, my = 0.5, smX = 0.5, smY = 0.5, scrollFrac = 0;
+  let phaseTime = 0, lastTs = 0;
+
+  window.addEventListener('pointermove', (e) => {
+    mx = e.clientX / Math.max(1, window.innerWidth);
+    my = e.clientY / Math.max(1, window.innerHeight);
+  }, { passive: true });
+  window.addEventListener('scroll', () => {
+    const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    scrollFrac = Math.min(1, Math.max(0, window.scrollY / maxS));
+  }, { passive: true });
+
+  const glCanvas = document.getElementById('xmb-gl') as HTMLCanvasElement | null;
+  const fbCanvas = document.getElementById('xmb-fb') as HTMLCanvasElement | null;
+  const dCanvas = document.getElementById('xmb-dust') as HTMLCanvasElement | null;
+  const dCtx = dCanvas?.getContext('2d') ?? null;
+
+  let gl: WebGLRenderingContext | null = null;
+  const locs: Record<string, WebGLUniformLocation | null> = {};
+
+  if (glCanvas) {
+    try { gl = glCanvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch {}
+  }
+
+  if (gl) {
+    const vsSrc = 'attribute vec2 aPos; void main(){ gl_Position = vec4(aPos,0.0,1.0); }';
+    const fsSrc = `
+      precision highp float;
+      uniform vec2 uRes;
+      uniform float uTime;
+      uniform vec2 uMouse;
+      uniform float uScroll;
+      uniform vec3 uBg;
+      uniform vec3 uC1;
+      uniform vec3 uC2;
+      uniform vec3 uC3;
+      uniform float uAmp;
+      uniform float uFreq;
+      uniform float uSharp;
+      uniform float uOffsetY;
+      uniform float uSpread;
+      uniform float uSheet;
+      uniform float uHalo;
+      uniform float uIntensity;
+      uniform float uParallax;
+
+      float waveRibbon(vec2 uv, float t, float freq, float amp, float yOff, float speed, float width) {
+        float y = yOff
+          + sin(uv.x * freq + t * speed) * amp
+          + cos(uv.x * (freq * 0.58) - t * speed * 0.65 + yOff * 4.0) * (amp * 0.55)
+          + sin(uv.x * (freq * 1.65) + t * speed * 1.25) * (amp * 0.14);
+        float d = uv.y - y;
+        float sheet = smoothstep(0.29, 0.0, abs(d + 0.055)) * uSheet;
+        float crest = exp(-abs(d) * width);
+        float halo = exp(-abs(d) * max(4.0, width * 0.22)) * uHalo;
+        return sheet + crest * 0.74 + halo;
+      }
+
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 m = (uMouse - 0.5) * uParallax;
+        float sOff = (uScroll - 0.5) * 0.18;
+        vec2 p = vec2(uv.x + m.x * 0.48 + sOff * 0.22, uv.y - m.y * 0.72 + sOff * 0.20);
+
+        vec3 col = uBg + mix(uC2, uC1, smoothstep(0.08, 0.92, uv.x)) * (0.09 * (1.0 - uv.y));
+        float t = uTime + uScroll * 1.1;
+
+        float r1 = waveRibbon(p, t, uFreq, uAmp, uOffsetY, 0.82, uSharp);
+        float r2 = waveRibbon(p, t + 1.8, uFreq * 0.84, uAmp * 1.17, uOffsetY - uSpread * 1.0, -0.60, uSharp * 0.87);
+        float r3 = waveRibbon(p, t + 3.4, uFreq * 1.22, uAmp * 0.83, uOffsetY + uSpread * 0.9, 0.52, uSharp * 1.16);
+        float r4 = waveRibbon(p, t + 5.1, uFreq * 0.73, uAmp * 1.38, uOffsetY - uSpread * 2.1, 0.40, uSharp * 0.65);
+        float r5 = waveRibbon(p, t + 7.2, uFreq * 1.14, uAmp * 0.70, uOffsetY + uSpread * 1.85, -0.46, uSharp * 1.35);
+
+        float diag = exp(-abs((uv.x * 0.7 + uv.y) - (0.95 + sin(t * 0.35) * 0.12)) * 6.0) * 0.06;
+
+        vec3 waves = uC1 * (r1 * 0.46 + r4 * 0.30)
+          + uC2 * (r2 * 0.48 + r3 * 0.34)
+          + uC3 * (pow(max(r1, 0.0), 2.2) * 0.42 + pow(max(r3, 0.0), 2.0) * 0.36 + r5 * 0.36 + diag);
+
+        col += waves * uIntensity;
+
+        float glow = exp(-length((uv - vec2(0.5, uOffsetY)) * vec2(1.0, 1.4)) * 2.15) * 0.14 * uIntensity;
+        col += mix(uC1, uC2, 0.5) * glow;
+
+        float grain = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.011;
+        col += grain;
+
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }
+    `;
+    const compile = (type: number, src: string) => {
+      const s = gl!.createShader(type);
+      if (!s) return null;
+      gl!.shaderSource(s, src);
+      gl!.compileShader(s);
+      return gl!.getShaderParameter(s, gl!.COMPILE_STATUS) ? s : null;
+    };
+    const vs = compile(gl.VERTEX_SHADER, vsSrc);
+    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+    if (vs && fs) {
+      const prog = gl.createProgram();
+      if (prog) {
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          gl.useProgram(prog);
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+          const aPos = gl.getAttribLocation(prog, 'aPos');
+          gl.enableVertexAttribArray(aPos);
+          gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+          ['uRes','uTime','uMouse','uScroll','uBg','uC1','uC2','uC3','uAmp','uFreq','uSharp','uOffsetY','uSpread','uSheet','uHalo','uIntensity','uParallax'].forEach((n) => {
+            locs[n] = gl!.getUniformLocation(prog, n);
+          });
+          if (fbCanvas) fbCanvas.style.display = 'none';
+        } else { gl = null; }
+      } else { gl = null; }
+    } else { gl = null; }
+  }
+
+  const fbCtx = !gl && fbCanvas ? fbCanvas.getContext('2d') : null;
+  const rgba = (a: number[], al = 1) => `rgba(${Math.round(a[0]*255)},${Math.round(a[1]*255)},${Math.round(a[2]*255)},${al})`;
+
+  const drawFallback = (t: number) => {
+    if (!fbCtx || !fbCanvas) return;
+    const w = fbCanvas.width, h = fbCanvas.height;
+    fbCtx.fillStyle = rgba(cur.bg, 1);
+    fbCtx.fillRect(0, 0, w, h);
+    const mxOff = (smX - 0.5) * cfg.parallax * 440, myOff = (smY - 0.5) * cfg.parallax * 340;
+    [
+      { off: 0, mult: 1.0, freq: cfg.freq, spd: 0.82, col: cur.c1 },
+      { off: -cfg.spread, mult: 1.15, freq: cfg.freq * 0.84, spd: -0.6, col: cur.c2 },
+      { off: cfg.spread, mult: 0.85, freq: cfg.freq * 1.2, spd: 0.52, col: cur.c3 }
+    ].forEach((rb, idx) => {
+      fbCtx.beginPath();
+      for (let x = 0; x <= w; x += 20) {
+        const nx = x / w;
+        const y = h * (1 - (cfg.offsetY + rb.off)) + myOff
+          + Math.sin(nx * Math.PI * rb.freq + t * rb.spd + idx) * h * cfg.amp * rb.mult;
+        if (x === 0) fbCtx.moveTo(x + mxOff * 0.2, y);
+        else fbCtx.lineTo(x + mxOff * 0.2, y);
+      }
+      fbCtx.strokeStyle = rgba(rb.col, Math.min(1, 0.55 * cfg.intensity));
+      fbCtx.lineWidth = Math.max(1, 140 / Math.max(16, cfg.sharp));
+      fbCtx.shadowColor = rgba(rb.col, Math.min(1, cfg.halo * 2.2));
+      fbCtx.shadowBlur = 18;
+      fbCtx.stroke();
+      fbCtx.shadowBlur = 0;
+    });
+  };
+
+  let dust: Array<{ x: number; y: number; r: number; vx: number; vy: number; a: number; d: number; ph: number }> = [];
+  const seedDust = (count: number) => {
+    const w = window.innerWidth, h = window.innerHeight;
+    dust = Array.from({ length: Math.max(0, Math.min(120, Math.round(count))) }, () => ({
+      x: Math.random() * w, y: Math.random() * h, r: 0.7 + Math.random() * 2,
+      vx: -0.08 + Math.random() * 0.16, vy: -0.14 - Math.random() * 0.24,
+      a: 0.16 + Math.random() * 0.5, d: 0.4 + Math.random() * 0.9, ph: Math.random() * Math.PI * 2
+    }));
+  };
+
+  const resizeAll = () => {
+    // Soft XMB silk waves look razor-sharp at DPR 1.0 while cutting GPU pixel fill by up to 4x during scroll
+    const dpr = 1;
+    const w = window.innerWidth, h = window.innerHeight;
+    if (glCanvas) { glCanvas.width = w * dpr; glCanvas.height = h * dpr; }
+    if (fbCanvas) { fbCanvas.width = w; fbCanvas.height = h; }
+    if (dCanvas && dCtx) { dCanvas.width = w; dCanvas.height = h; dCtx.setTransform(1, 0, 0, 1, 0, 0); }
+    if (gl && glCanvas) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+    seedDust(cfg.dust);
+  };
+  resizeAll();
+  window.addEventListener('resize', resizeAll, { passive: true });
+
+  window.addEventListener('ratio:wave-cfg', ((e: CustomEvent<Partial<WaveCfg>>) => {
+    const prevDust = cfg.dust;
+    cfg = { ...cfg, ...e.detail };
+    (window as any).__RATIO_WAVE_CFG__ = cfg;
+    applyVeil();
+    if (Math.round(prevDust) !== Math.round(cfg.dust)) seedDust(cfg.dust);
+  }) as EventListener);
+
+  const drawFrame = (ts: number) => {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) * 0.001);
+    lastTs = ts;
+    phaseTime += dt * cfg.speed;
+
+    const target = getPal();
+    (['bg', 'c1', 'c2', 'c3'] as const).forEach((k) => {
+      for (let i = 0; i < 3; i++) cur[k][i] += (target[k][i] - cur[k][i]) * 0.06;
+    });
+    smX += (mx - smX) * 0.06;
+    smY += (my - smY) * 0.06;
+
+    if (gl && glCanvas) {
+      gl.uniform2f(locs.uRes, glCanvas.width, glCanvas.height);
+      gl.uniform1f(locs.uTime, phaseTime);
+      gl.uniform2f(locs.uMouse, smX, smY);
+      gl.uniform1f(locs.uScroll, scrollFrac);
+      gl.uniform3fv(locs.uBg, cur.bg);
+      gl.uniform3fv(locs.uC1, cur.c1);
+      gl.uniform3fv(locs.uC2, cur.c2);
+      gl.uniform3fv(locs.uC3, cur.c3);
+      gl.uniform1f(locs.uAmp, cfg.amp);
+      gl.uniform1f(locs.uFreq, cfg.freq);
+      gl.uniform1f(locs.uSharp, cfg.sharp);
+      gl.uniform1f(locs.uOffsetY, cfg.offsetY);
+      gl.uniform1f(locs.uSpread, cfg.spread);
+      gl.uniform1f(locs.uSheet, cfg.sheet);
+      gl.uniform1f(locs.uHalo, cfg.halo);
+      gl.uniform1f(locs.uIntensity, cfg.intensity);
+      gl.uniform1f(locs.uParallax, cfg.parallax);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    } else if (fbCtx) {
+      drawFallback(phaseTime);
+    }
+
+    if (dCtx) {
+      const w = window.innerWidth, h = window.innerHeight;
+      dCtx.clearRect(0, 0, w, h);
+      const px = (smX - 0.5) * 26 * (cfg.parallax / 0.09);
+      const py = (smY - 0.5) * 18 * (cfg.parallax / 0.09);
+      for (const p of dust) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+        if (p.x < -10) p.x = w + 10;
+        if (p.x > w + 10) p.x = -10;
+        const alpha = p.a * (0.65 + 0.35 * Math.sin(ts * 0.002 + p.ph));
+        dCtx.beginPath();
+        dCtx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+        dCtx.arc(p.x - px * p.d, p.y - py * p.d, p.r, 0, Math.PI * 2);
+        dCtx.fill();
+      }
+    }
+
+    if (!prefersReduced) requestAnimationFrame(drawFrame);
+  };
+
+  requestAnimationFrame(drawFrame);
+</script>

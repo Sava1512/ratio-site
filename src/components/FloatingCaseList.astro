@@ -1,0 +1,87 @@
+---
+interface CaseRow {
+  slug: string;
+  id: string;
+  title: string;
+  device: string;
+  format: string;
+  duration: string;
+  cost: string;
+  initialState: string;
+  photoSlot: string;
+}
+
+interface Props {
+  cases: CaseRow[];
+}
+
+const { cases } = Astro.props;
+---
+<div class="case-ledger" id="case-ledger">
+  {cases.map((c) => (
+    <a
+      href={`/journal/${c.slug}/`}
+      class="case-strip"
+      data-slot={c.photoSlot}
+      data-cap={`${c.id} · ${c.device} · ${c.cost}`}
+    >
+      <div class="cs-num">{c.id.replace('EXP-', '')}</div>
+      <div class="cs-body">
+        <h3 class="cs-title">{c.title}</h3>
+        <p class="cs-desc">{c.initialState}</p>
+      </div>
+      <div class="cs-meta">
+        <div class="cs-cost">{c.cost}</div>
+        <div>{c.format} · {c.duration}</div>
+        <div style="color:var(--cobalt);margin-top:4px;">открыть разбор ↗</div>
+      </div>
+    </a>
+  ))}
+</div>
+
+<div class="cursor-plate" id="cursor-plate" aria-hidden="true">
+  <div class="cp-img" id="cp-img">СЛОТ ФОТО X-T2</div>
+  <div class="cp-cap" id="cp-cap"></div>
+</div>
+
+<script>
+  const ledger = document.getElementById('case-ledger');
+  const plate = document.getElementById('cursor-plate');
+  const cpImg = document.getElementById('cp-img');
+  const cpCap = document.getElementById('cp-cap');
+  const canHover = window.matchMedia('(hover: hover)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (ledger && plate && cpImg && cpCap && canHover) {
+    let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, active = false;
+
+    const tick = () => {
+      cx += (tx - cx) * 0.16;
+      cy += (ty - cy) * 0.16;
+      plate.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+      if (active) raf = requestAnimationFrame(tick);
+    };
+
+    ledger.querySelectorAll('.case-strip').forEach((row) => {
+      row.addEventListener('pointerenter', () => {
+        const el = row as HTMLElement;
+        cpImg.textContent = el.dataset.slot ?? 'СЛОТ ФОТО X-T2';
+        cpCap.textContent = el.dataset.cap ?? '';
+        plate.classList.add('visible');
+        if (!active) {
+          active = true;
+          raf = requestAnimationFrame(tick);
+        }
+      });
+      row.addEventListener('pointermove', (e) => {
+        const pe = e as PointerEvent;
+        tx = Math.min(pe.clientX + 26, window.innerWidth - 300);
+        ty = Math.max(20, Math.min(pe.clientY - 70, window.innerHeight - 240));
+      });
+      row.addEventListener('pointerleave', () => {
+        plate.classList.remove('visible');
+        active = false;
+        cancelAnimationFrame(raf);
+      });
+    });
+  }
+</script>

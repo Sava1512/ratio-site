@@ -1,0 +1,296 @@
+---
+const sliders = [
+  { key: 'speed',     label: 'Скорость',       min: 0.0,  max: 2.5,  step: 0.05 },
+  { key: 'scale',     label: 'Масштаб',        min: 0.78, max: 1.18, step: 0.02 },
+  { key: 'lineWidth', label: 'Толщина линий',  min: 0.6,  max: 2.2,  step: 0.05 },
+  { key: 'glow',      label: 'Свечение',       min: 0.0,  max: 2.0,  step: 0.05 },
+  { key: 'grid',      label: 'Сетка фона',     min: 0.0,  max: 2.5,  step: 0.05 },
+  { key: 'floatAmp',  label: 'Амплитуда волн', min: 0.0,  max: 2.2,  step: 0.05 },
+  { key: 'sheen',     label: 'Блик стекла',    min: 0.0,  max: 2.2,  step: 0.05 },
+  { key: 'dust',      label: 'Пылинки',        min: 0.0,  max: 2.0,  step: 0.05 },
+  { key: 'offsetY',   label: 'Смещение Y',     min: -28,  max: 24,   step: 2    },
+  { key: 'opacity',   label: 'Яркость слоя',   min: 0.35, max: 1.0,  step: 0.05 }
+];
+
+const presets = [
+  { id: 'blueprint', label: 'Blueprint',  speed: 1.0,  scale: 1.0,  lineWidth: 1.0,  glow: 1.0,  grid: 1.0,  floatAmp: 1.0,  sheen: 1.0,  dust: 1.0,  offsetY: 0,   opacity: 0.92 },
+  { id: 'silk',      label: 'Soft Glass', speed: 0.6,  scale: 0.98, lineWidth: 1.1,  glow: 1.35, grid: 0.25, floatAmp: 0.85, sheen: 1.4,  dust: 0.6,  offsetY: 0,   opacity: 0.85 },
+  { id: 'cyber',     label: 'Cyber Pulse',speed: 1.65, scale: 1.04, lineWidth: 1.25, glow: 1.7,  grid: 1.9,  floatAmp: 1.45, sheen: 1.6,  dust: 1.7,  offsetY: -4,  opacity: 1.0  },
+  { id: 'minimal',   label: 'Minimal',    speed: 0.75, scale: 0.96, lineWidth: 0.85, glow: 0.45, grid: 0.0,  floatAmp: 0.55, sheen: 0.65, dust: 0.0,  offsetY: 0,   opacity: 0.86 },
+  { id: 'showcase',  label: 'Showcase',   speed: 1.15, scale: 1.08, lineWidth: 1.2,  glow: 1.45, grid: 0.8,  floatAmp: 1.25, sheen: 1.5,  dust: 1.2,  offsetY: -6,  opacity: 1.0  },
+  { id: 'freeze',    label: 'Freeze',     speed: 0.0,  scale: 1.0,  lineWidth: 1.0,  glow: 0.9,  grid: 0.6,  floatAmp: 0.0,  sheen: 0.0,  dust: 0.0,  offsetY: 0,   opacity: 0.9  }
+];
+---
+<div class="cards-lab" id="cards-lab">
+  <button type="button" class="wl-toggle" id="kfl-toggle" aria-expanded="false" aria-controls="kfl-panel">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="3"/>
+      <path d="M7 13c2-3 4-3 5 0s3 3 5 0" stroke-linecap="round"/>
+    </svg>
+    <span>Экраны</span>
+  </button>
+
+  <div class="wl-panel kfl-panel" id="kfl-panel" hidden>
+    <div class="wl-head">
+      <span class="mono wl-title">CARDS FX LAB</span>
+      <button type="button" class="wl-close" id="kfl-close" aria-label="Свернуть">×</button>
+    </div>
+
+    <div class="cl-sec-lbl mono">СТИЛЬ КАРТОЧЕК</div>
+    <div class="kfl-styles" role="group" aria-label="Стиль отрисовки консолей">
+      <button type="button" class="kfl-style-btn" data-style="os-live">OS Live</button>
+      <button type="button" class="kfl-style-btn" data-style="matte">Matte 3D</button>
+      <button type="button" class="kfl-style-btn" data-style="wireframe">Blueprint</button>
+    </div>
+
+    <div class="cl-sec-lbl mono">ПРЕСЕТЫ</div>
+    <div class="wl-presets" role="group" aria-label="Пресеты карточек">
+      {presets.map((p) => (
+        <button type="button" class="wl-preset kfl-preset" data-preset={JSON.stringify(p)}>
+          {p.label}
+        </button>
+      ))}
+    </div>
+
+    <div class="wl-sliders">
+      {sliders.map((s) => (
+        <label class="wl-row">
+          <span class="wl-row-top">
+            <span>{s.label}</span>
+            <span class="mono wl-val" data-kfval={s.key}>—</span>
+          </span>
+          <input
+            type="range"
+            class="wl-range kfl-range"
+            data-kfkey={s.key}
+            min={s.min}
+            max={s.max}
+            step={s.step}
+          />
+        </label>
+      ))}
+    </div>
+
+    <div class="cl-save-row" style="margin-top:10px">
+      <input type="text" class="cl-save-inp" id="kfl-save-name" maxlength="24" placeholder="Название пресета (напр. Тихий)" />
+      <button type="button" class="wl-btn cl-save-btn" id="kfl-save-btn">+ Сохранить</button>
+    </div>
+
+    <div class="wl-presets cl-user-presets" id="kfl-user-presets" hidden aria-label="Сохранённые пресеты"></div>
+
+    <div class="wl-actions">
+      <button type="button" class="wl-btn" id="kfl-rand">Случайный</button>
+      <button type="button" class="wl-btn" id="kfl-reset">Сброс</button>
+      <button type="button" class="wl-btn wl-btn-primary" id="kfl-copy">Скопировать JSON</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const KEY = 'ratio_ps3_cards_fx_v1';
+  const SAVED_KEY = 'ratio_ps3_saved_cards_presets';
+  const DEFAULT_FX = {
+    style: 'os-live' as 'os-live' | 'matte' | 'wireframe',
+    speed: 0.35,
+    scale: 1.02,
+    lineWidth: 1.05,
+    glow: 0.95,
+    grid: 0.30,
+    floatAmp: 0.15,
+    sheen: 0.05,
+    dust: 0.75,
+    offsetY: -6,
+    opacity: 0.90
+  };
+  type CardsFx = typeof DEFAULT_FX;
+  type NumKey = Exclude<keyof CardsFx, 'style'>;
+  type NamedFx = CardsFx & { name: string };
+  const NUM_KEYS: NumKey[] = ['speed', 'scale', 'lineWidth', 'glow', 'grid', 'floatAmp', 'sheen', 'dust', 'offsetY', 'opacity'];
+
+  let cfg: CardsFx = { ...DEFAULT_FX };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && typeof saved === 'object') cfg = { ...DEFAULT_FX, ...saved };
+  } catch {}
+
+  const fmt = (k: keyof CardsFx, v: number) => {
+    if (k === 'offsetY') return `${v > 0 ? '+' : ''}${Math.round(v)}px`;
+    if (k === 'opacity') return `${Math.round(v * 100)}%`;
+    return `${v.toFixed(2)}×`;
+  };
+
+  const applyCfg = (next: Partial<CardsFx>, save = true) => {
+    cfg = { ...cfg, ...next };
+    (window as any).__RATIO_CARDS_FX__ = { ...cfg };
+
+    NUM_KEYS.forEach((k) => {
+      const inp = document.querySelector(`.kfl-range[data-kfkey="${k}"]`) as HTMLInputElement | null;
+      const lbl = document.querySelector(`[data-kfval="${k}"]`);
+      if (inp) inp.value = String(cfg[k]);
+      if (lbl) lbl.textContent = fmt(k, cfg[k]);
+    });
+    document.querySelectorAll<HTMLButtonElement>('.kfl-style-btn').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.style === cfg.style);
+    });
+
+    if (save) {
+      try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {}
+    }
+    window.dispatchEvent(new CustomEvent('ratio:cards-fx', { detail: { ...cfg } }));
+  };
+
+  applyCfg(cfg, false);
+
+  const toggle = document.getElementById('kfl-toggle') as HTMLButtonElement | null;
+  const panel = document.getElementById('kfl-panel') as HTMLElement | null;
+  const closeBtn = document.getElementById('kfl-close') as HTMLButtonElement | null;
+  const randBtn = document.getElementById('kfl-rand') as HTMLButtonElement | null;
+  const resetBtn = document.getElementById('kfl-reset') as HTMLButtonElement | null;
+  const copyBtn = document.getElementById('kfl-copy') as HTMLButtonElement | null;
+  const saveName = document.getElementById('kfl-save-name') as HTMLInputElement | null;
+  const saveBtn = document.getElementById('kfl-save-btn') as HTMLButtonElement | null;
+  const userBox = document.getElementById('kfl-user-presets') as HTMLElement | null;
+
+  const setOpen = (open: boolean) => {
+    if (!panel || !toggle) return;
+    if (open) {
+      // Close sibling lab panels so they never stack on top of each other
+      [['wl-panel', 'wl-toggle'], ['tl-panel', 'tl-toggle'], ['cl-panel', 'cl-toggle']].forEach(([pid, tid]) => {
+        const p = document.getElementById(pid);
+        const t = document.getElementById(tid);
+        if (p) p.hidden = true;
+        if (t) t.setAttribute('aria-expanded', 'false');
+      });
+    }
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+
+  toggle?.addEventListener('click', () => setOpen(Boolean(panel?.hidden)));
+  closeBtn?.addEventListener('click', () => setOpen(false));
+
+  document.querySelectorAll<HTMLButtonElement>('.kfl-style-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const st = btn.dataset.style as CardsFx['style'] | undefined;
+      if (!st) return;
+      applyCfg({ style: st });
+    });
+  });
+
+  document.querySelectorAll<HTMLInputElement>('.kfl-range').forEach((inp) => {
+    inp.addEventListener('input', () => {
+      const k = inp.dataset.kfkey as NumKey | undefined;
+      if (!k) return;
+      applyCfg({ [k]: parseFloat(inp.value) });
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.kfl-preset').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      try {
+        const p = JSON.parse(btn.dataset.preset || '{}');
+        const next: Partial<CardsFx> = {};
+        NUM_KEYS.forEach((k) => {
+          if (typeof p[k] === 'number') next[k] = p[k];
+        });
+        applyCfg(next);
+      } catch {}
+    });
+  });
+
+  const loadSaved = (): NamedFx[] => {
+    try {
+      const arr = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  };
+  const saveList = (list: NamedFx[]) => {
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch {}
+  };
+
+  const renderSaved = () => {
+    if (!userBox) return;
+    const list = loadSaved();
+    userBox.innerHTML = '';
+    userBox.hidden = list.length === 0;
+    list.forEach((p, idx) => {
+      const wrap = document.createElement('span');
+      wrap.className = 'cl-saved-wrap';
+      const applyB = document.createElement('button');
+      applyB.type = 'button';
+      applyB.className = 'wl-preset cl-preset';
+      applyB.textContent = p.name;
+      applyB.addEventListener('click', () => {
+        const next: Partial<CardsFx> = {};
+        if (p.style === 'os-live' || p.style === 'matte' || p.style === 'wireframe') next.style = p.style;
+        NUM_KEYS.forEach((k) => {
+          if (typeof p[k] === 'number') next[k] = p[k];
+        });
+        applyCfg(next);
+      });
+      const delB = document.createElement('button');
+      delB.type = 'button';
+      delB.className = 'cl-saved-del';
+      delB.title = 'Удалить пресет';
+      delB.textContent = '×';
+      delB.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const next = loadSaved().filter((_, i) => i !== idx);
+        saveList(next);
+        renderSaved();
+      });
+      wrap.appendChild(applyB);
+      wrap.appendChild(delB);
+      userBox.appendChild(wrap);
+    });
+  };
+  renderSaved();
+
+  saveBtn?.addEventListener('click', () => {
+    const raw = (saveName?.value || '').trim();
+    const list = loadSaved();
+    const name = raw || `Пресет ${list.length + 1}`;
+    const entry: NamedFx = { name, ...cfg };
+    const existing = list.findIndex((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (existing >= 0) list[existing] = entry;
+    else list.push(entry);
+    saveList(list);
+    if (saveName) saveName.value = '';
+    renderSaved();
+    if (saveBtn) {
+      const old = saveBtn.textContent;
+      saveBtn.textContent = 'Сохранено!';
+      window.setTimeout(() => { saveBtn.textContent = old; }, 1100);
+    }
+  });
+
+  randBtn?.addEventListener('click', () => {
+    const rnd = (a: number, b: number, step = 0.05) =>
+      Math.round((a + Math.random() * (b - a)) / step) * step;
+    applyCfg({
+      speed: rnd(0.45, 1.85),
+      scale: rnd(0.9, 1.1, 0.02),
+      lineWidth: rnd(0.8, 1.5),
+      glow: rnd(0.45, 1.75),
+      grid: rnd(0.0, 1.8),
+      floatAmp: rnd(0.4, 1.6),
+      sheen: rnd(0.3, 1.8),
+      dust: rnd(0.0, 1.7),
+      offsetY: rnd(-10, 8, 2),
+      opacity: rnd(0.75, 1.0)
+    });
+  });
+
+  resetBtn?.addEventListener('click', () => applyCfg({ ...DEFAULT_FX }));
+
+  copyBtn?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(cfg, null, 2));
+      const old = copyBtn.textContent;
+      copyBtn.textContent = 'Скопировано!';
+      window.setTimeout(() => { copyBtn.textContent = old; }, 1400);
+    } catch {}
+  });
+</script>

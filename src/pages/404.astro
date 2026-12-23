@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  title="404 — страница не найдена"
+  description="Запрошенная страница не найдена. Вернитесь на главную страницу мастерской RATIO."
+>
+  <section class="hero" style="min-height: 70vh; display: flex; align-items: center;">
+    <div class="wrap" style="text-align: center;">
+      <div class="hero-kicker">404 · ОШИБКА</div>
+      <h1 class="hero-title">
+        Страница
+        <span class="lime">не найдена</span>
+      </h1>
+      <p class="center-sub" style="margin: 20px auto 30px; max-width: 44ch;">
+        Возможно, ссылка устарела или раздел переехал. Вернитесь на главную или выберите нужное устройство.
+      </p>
+      <div class="hero-ctas">
+        <a href="/" class="pill-lime">На главную</a>
+        <a href="/devices/" class="pill-glass">Все устройства</a>
+        <a href="/services/" class="pill-glass">Услуги и цены</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { services, priceModelLabels, siteConfig } from '../../data/catalog';
+---
+<BaseLayout
+  title="Услуги и цены — настройка и ремонт портативных консолей"
+  description="Динамически формируемый прайс-лист RATIO из единого источника данных: фиксированные цены, диапазоны, минимальные ставки, примеры из кейсов и индивидуальная оценка."
+>
+  <section class="page-shell">
+    <div class="wrap">
+      <span class="page-kicker">/SERVICES/ · ЕДИНЫЙ ИСТОЧНИК ДАННЫХ</span>
+      <h1 class="page-h1">Услуги и стоимость</h1>
+      <p class="page-lead">
+        Большинство заказов индивидуальны. Мы открыто показываем модель ценообразования, ориентир срока и возможность
+        дистанционного выполнения. <strong>Запчасти и расходники всегда учитываются отдельно.</strong>
+      </p>
+
+      <div class="rule-list">
+        {services.map((s) => (
+          <div class="rule-item">
+            <div>
+              <h3><a href={`/services/${s.deviceSlugs[0]}/${s.slug}/`}>{s.name}</a></h3>
+              <p>{s.summary}</p>
+              <div class="mono muted" style="font-size:11px;margin-top:8px;">
+                формат цены: {priceModelLabels[s.priceModel]} · {s.remote ? 'можно дистанционно по РФ' : 'только очно в СПб'} · {s.term}
+              </div>
+            </div>
+            <div class="mono" style="text-align:right;">
+              <div class="cobalt" style="font-size:16px;font-weight:600;">{s.priceLabel}</div>
+              <a href={`/services/${s.deviceSlugs[0]}/${s.slug}/`} class="text-link" style="font-size:11px;">
+                подробнее →
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div class="btn-row" style="margin-top:32px;">
+        <a href="/#services" class="btn btn-solid">К подбору на главной →</a>
+        <a href="/remote/" class="btn btn-ghost">Дистанционная настройка по РФ</a>
+        {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="text-link">Профиль Авито ↗</a>}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

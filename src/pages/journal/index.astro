@@ -1,0 +1,39 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import FloatingCaseList from '../../components/FloatingCaseList.astro';
+
+const cases = (await getCollection('journal'))
+  .sort((a, b) => b.data.date.localeCompare(a.data.date))
+  .map((e) => ({
+    slug: e.id,
+    id: e.data.id,
+    title: e.data.title,
+    device: e.data.device,
+    format: e.data.format,
+    duration: e.data.duration,
+    cost: e.data.cost,
+    initialState: e.data.initialState,
+    photoSlot: e.data.photoSlot
+  }));
+---
+<BaseLayout
+  title="Журнал мастерской — выполненные заказы"
+  description="Инженерные кейсы RATIO: устройство, ревизия, задача, диагностика, выполненные работы, срок и фактическая стоимость."
+>
+  <section class="page-shell" style="padding-bottom:32px;">
+    <div class="wrap">
+      <span class="page-kicker">/JOURNAL/ · РЕЕСТР РАБОТ</span>
+      <h1 class="page-h1">Журнал мастерской</h1>
+      <p class="page-lead" style="margin-bottom:0;">
+        Каждая выполненная работа публикуется отдельной записью без персональных данных клиента.
+      </p>
+    </div>
+  </section>
+
+  <section class="page-dark-band" style="padding-block:24px 72px;">
+    <div class="wrap">
+      <FloatingCaseList cases={cases} />
+    </div>
+  </section>
+</BaseLayout>

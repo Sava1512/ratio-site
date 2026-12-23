@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { services, siteConfig } from '../data/catalog';
+
+const remoteServices = services.filter((s) => s.remote);
+const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравствуйте! Интересует дистанционная настройка консоли по РФ.')}`;
+---
+<BaseLayout
+  title="Дистанционная настройка портативных консолей по всей России"
+  description="Онлайн-настройка Steam Deck, ROG Ally, Legion Go, Retroid Pocket и Anbernic без пересылки устройства: Windows/Dual-boot, эмуляторы, оптимизация."
+>
+  <section class="page-shell">
+    <div class="wrap">
+      <span class="page-kicker">/REMOTE/ · ВСЯ РОССИЯ</span>
+      <h1 class="page-h1">Дистанционная настройка</h1>
+      <p class="page-lead">
+        Программные задачи не требуют пересылки консоли в Санкт-Петербург. Работаем онлайн в удобное время —
+        с понятным чек-листом, проверкой результата и поддержкой после настройки.
+      </p>
+    </div>
+  </section>
+
+  <section class="page-ice-band">
+    <div class="wrap">
+      <div class="rule-list" style="margin-bottom:28px;">
+        {remoteServices.map((s) => (
+          <div class="rule-item">
+            <div>
+              <h3>{s.name}</h3>
+              <p>{s.summary}</p>
+            </div>
+            <div class="mono lime" style="font-size:15px;font-weight:600;">{s.priceLabel}</div>
+          </div>
+        ))}
+      </div>
+      <div class="btn-row">
+        <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="btn btn-solid">Записаться в Telegram ↗</a>
+        {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Авито ↗</a>}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

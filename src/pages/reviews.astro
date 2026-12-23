@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../data/catalog';
+---
+<BaseLayout
+  title="Отзывы клиентов"
+  description="Подтверждённые отзывы клиентов о настройке и ремонте портативных консолей."
+>
+  <section class="page-shell">
+    <div class="wrap">
+      <span class="page-kicker">/REVIEWS/ · ПОДТВЕРЖДЁННАЯ РЕПУТАЦИЯ</span>
+      <h1 class="page-h1">Отзывы</h1>
+      <p class="page-lead">
+        Мы не публикуем выдуманные цитаты. {siteConfig.avitoUrl ? 'Все подтверждённые отзывы о реальных заказах доступны в профиле на Авито.' : 'Реальные примеры выполненных работ доступны в журнале мастерской.'}
+      </p>
+      <div class="btn-row">
+        {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="btn btn-solid">Открыть отзывы на Авито ↗</a>}
+        <a href="/journal/" class="btn btn-ghost">Смотреть журнал работ</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

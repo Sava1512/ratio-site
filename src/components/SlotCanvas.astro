@@ -1,0 +1,1926 @@
+---
+interface Props {
+  scene: 'x86' | 'android' | 'linux' | 'switch' | 'vita' | 'n3ds' | 'remote';
+  hidden?: boolean;
+}
+const { scene, hidden = false } = Astro.props;
+---
+{!hidden && (
+  <canvas class="slot-canvas" data-scene={scene} aria-hidden="true"></canvas>
+)}
+
+<script>
+  // Shared high-DPI procedural PS3 XMB × Liquid Glass blueprint renderer for all 6 card slots
+  type RGB = [number, number, number];
+  interface ThemeCols {
+    w1: RGB;
+    w2: RGB;
+    ui: RGB;
+    glow: RGB;
+  }
+
+  const hexToRgb = (hex: string, fallback: RGB): RGB => {
+    const clean = (hex || '').trim().replace('#', '');
+    const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+    const n = parseInt(full, 16);
+    if (!clean || Number.isNaN(n)) return fallback;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+
+  const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
+  const mix = (a: RGB, b: RGB, t: number): RGB => [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t)
+  ];
+
+  const readColors = (): ThemeCols => {
+    const w = (window as any).__RATIO_COLORS__;
+    const cs = getComputedStyle(document.documentElement);
+    const limeVar = cs.getPropertyValue('--lime').trim() || '#7EE8D4';
+    if (w && w.wave) {
+      return {
+        w1: hexToRgb(w.wave, [66, 201, 176]),
+        w2: hexToRgb(w.wave2, [126, 182, 255]),
+        ui: hexToRgb(w.ui || limeVar, [126, 232, 212]),
+        glow: hexToRgb(w.g2 || w.wave, [44, 213, 207])
+      };
+    }
+    const ui = hexToRgb(limeVar, [126, 232, 212]);
+    return { w1: ui, w2: mix(ui, [126, 182, 255], 0.55), ui, glow: ui };
+  };
+
+  let cols = readColors();
+  const syncColors = () => { cols = readColors(); };
+  window.addEventListener('ratio:colors', syncColors);
+  new MutationObserver(syncColors).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-palette']
+  });
+
+  // Live Cards FX Lab config
+  interface CardsFx {
+    style: 'os-live' | 'matte' | 'wireframe';
+    speed: number;
+    scale: number;
+    lineWidth: number;
+    glow: number;
+    grid: number;
+    floatAmp: number;
+    sheen: number;
+    dust: number;
+    offsetY: number;
+    opacity: number;
+  }
+  const DEFAULT_FX: CardsFx = {
+    style: 'os-live',
+    speed: 0.35,
+    scale: 1.02,
+    lineWidth: 1.05,
+    glow: 0.95,
+    grid: 0.30,
+    floatAmp: 0.15,
+    sheen: 0.05,
+    dust: 0.75,
+    offsetY: -6,
+    opacity: 0.90
+  };
+  let fx: CardsFx = { ...DEFAULT_FX, ...((window as any).__RATIO_CARDS_FX__ || {}) };
+  try {
+    const savedFx = JSON.parse(localStorage.getItem('ratio_ps3_cards_fx_v1') || 'null');
+    if (savedFx && typeof savedFx === 'object') fx = { ...fx, ...savedFx };
+  } catch {}
+  let redrawStatic = () => {};
+  window.addEventListener('ratio:cards-fx', ((e: CustomEvent<Partial<CardsFx>>) => {
+    fx = { ...fx, ...e.detail };
+    redrawStatic();
+  }) as EventListener);
+
+  // Drawing primitives
+  const rrect = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  };
+
+  const glowStroke = (
+    ctx: CanvasRenderingContext2D,
+    col: RGB,
+    coreAlpha: number,
+    glowAlpha: number,
+    lw = 1.15
+  ) => {
+    const w = lw * fx.lineWidth;
+    ctx.save();
+    if (fx.glow > 0.01) {
+      ctx.strokeStyle = rgba(col, Math.min(1, glowAlpha * fx.glow));
+      ctx.lineWidth = w + 3.2 * Math.min(1.6, Math.max(0.4, fx.glow));
+      ctx.stroke();
+    }
+    ctx.strokeStyle = rgba(col, Math.min(1, coreAlpha));
+    ctx.lineWidth = w;
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawGrid = (ctx: CanvasRenderingContext2D, w: number, h: number, step: number, c: RGB, a = 0.05) => {
+    const ga = a * fx.grid;
+    if (ga <= 0.002) return;
+    ctx.save();
+    ctx.strokeStyle = rgba(c, Math.min(0.4, ga));
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const ox = -w * 0.45, ex = w * 1.45;
+    const oy = -h * 0.45, ey = h * 1.45;
+    for (let x = ox; x < ex; x += step) {
+      ctx.moveTo(Math.round(x) + 0.5, oy);
+      ctx.lineTo(Math.round(x) + 0.5, ey);
+    }
+    for (let y = oy; y < ey; y += step) {
+      ctx.moveTo(ox, Math.round(y) + 0.5);
+      ctx.lineTo(ex, Math.round(y) + 0.5);
+    }
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawAmbient = (ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, col: RGB, alpha: number) => {
+    const aa = Math.min(0.85, alpha * Math.max(0.15, fx.glow));
+    if (fx.glow <= 0.01) return;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, rgba(col, aa));
+    g.addColorStop(0.55, rgba(col, aa * 0.28));
+    g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  const drawRibbonInRect = (
+    ctx: CanvasRenderingContext2D,
+    rx: number,
+    rw: number,
+    cy: number,
+    amp: number,
+    freq: number,
+    phase: number,
+    col: RGB,
+    alpha: number,
+    lw = 1.2
+  ) => {
+    const w = lw * fx.lineWidth;
+    const a = amp * fx.floatAmp;
+    ctx.beginPath();
+    const steps = 36;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const x = rx + u * rw;
+      const env = Math.sin(u * Math.PI);
+      const y = cy + Math.sin(u * Math.PI * freq + phase) * a * env;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    if (fx.glow > 0.01) {
+      ctx.strokeStyle = rgba(col, Math.min(1, alpha * 0.35 * fx.glow));
+      ctx.lineWidth = w + 3.0 * Math.min(1.5, Math.max(0.4, fx.glow));
+      ctx.stroke();
+    }
+    ctx.strokeStyle = rgba(col, Math.min(1, alpha));
+    ctx.lineWidth = w;
+    ctx.stroke();
+  };
+
+  const drawSheen = (
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number,
+    phase: number,
+    col: RGB,
+    strength: number
+  ) => {
+    const ss = strength * fx.sheen;
+    if (ss <= 0.01) return;
+    ctx.save();
+    rrect(ctx, x, y, w, h, r);
+    ctx.clip();
+    const p = ((phase % 1) + 1) % 1;
+    const sx = x - w * 0.6 + p * w * 2.2;
+    const g = ctx.createLinearGradient(sx - 26, y, sx + 26, y + h * 0.6);
+    g.addColorStop(0, rgba(col, 0));
+    g.addColorStop(0.5, rgba([255, 255, 255], Math.min(0.65, 0.22 * ss)));
+    g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  };
+
+  const drawDust = (
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    t: number,
+    col: RGB,
+    count: number,
+    seed: number,
+    alpha = 0.45
+  ) => {
+    const n = Math.round(count * fx.dust);
+    if (n <= 0) return;
+    for (let i = 0; i < n; i++) {
+      const k = i * 1.61803 + seed;
+      const px = ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1;
+      const py = ((Math.sin(k * 78.233) * 19341.123) % 1 + 1) % 1;
+      const x = ((px + t * (0.012 + (i % 3) * 0.005) * (i % 2 ? 1 : -1)) % 1 + 1) % 1 * w;
+      const y = ((py - t * (0.018 + (i % 4) * 0.006)) % 1 + 1) % 1 * h;
+      const r = 0.7 + (i % 3) * 0.45;
+      const tw = 0.45 + 0.55 * Math.sin(t * 1.8 + k * 5);
+      ctx.fillStyle = rgba(i % 3 === 0 ? [255, 255, 255] : col, alpha * tw);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+
+  const drawStick = (
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    r: number,
+    t: number,
+    phase: number,
+    col: RGB,
+    hov: number
+  ) => {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.1 + phase);
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = rgba([6, 14, 22], 0.72);
+    ctx.fill();
+    glowStroke(ctx, col, 0.55 + pulse * 0.25 + hov * 0.2, 0.14 + pulse * 0.12, 1);
+
+    // Subtle analog tilt micro-drift
+    const ox = Math.sin(t * 1.1 + phase) * r * 0.22;
+    const oy = Math.cos(t * 0.9 + phase) * r * 0.2;
+    ctx.beginPath();
+    ctx.arc(x + ox, y + oy, r * 0.46, 0, Math.PI * 2);
+    ctx.fillStyle = rgba(col, 0.16 + hov * 0.15);
+    ctx.fill();
+    ctx.strokeStyle = rgba([255, 255, 255], 0.55);
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+  };
+
+  // --- Scene 1: x86 / SteamOS (Steam Deck, ROG Ally, Legion Go, GPD) ---
+  const renderX86 = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number) => {
+    const cx = w * 0.5;
+    const cy = h * 0.57 + Math.sin(t * 1.1) * 3;
+    const bw = Math.min(w * 0.84, 188);
+    const bh = bw * 0.46;
+    const x = cx - bw / 2;
+    const y = cy - bh / 2;
+
+    drawGrid(ctx, w, h, 24, cols.w1, 0.04 + hov * 0.02);
+    drawAmbient(ctx, cx, cy, bw * 0.85, cols.w1, 0.18 + hov * 0.14);
+
+    // Main handheld silhouette
+    rrect(ctx, x, y, bw, bh, bh * 0.28);
+    const bodyGrad = ctx.createLinearGradient(x, y, x + bw, y + bh);
+    bodyGrad.addColorStop(0, rgba(mix([8, 16, 26], cols.w1, 0.14), 0.78));
+    bodyGrad.addColorStop(1, rgba([3, 8, 15], 0.86));
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+    glowStroke(ctx, cols.w1, 0.78 + hov * 0.18, 0.22 + hov * 0.12, 1.25);
+
+    // Center wide screen
+    const sw = bw * 0.52;
+    const sh = bh * 0.76;
+    const sx = cx - sw / 2;
+    const sy = cy - sh / 2;
+    rrect(ctx, sx, sy, sw, sh, 7);
+    ctx.fillStyle = rgba([2, 8, 14], 0.9);
+    ctx.fill();
+    ctx.strokeStyle = rgba(cols.w2, 0.5 + hov * 0.25);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Sleek SteamOS / Dual-boot interface strictly inside display
+    ctx.save();
+    rrect(ctx, sx, sy, sw, sh, 7);
+    ctx.clip();
+
+    // Inner XMB-style silk waves strictly bounded to display width
+    drawRibbonInRect(ctx, sx + 2, sw - 4, cy + sh * 0.18, 7, 2.4, t * 1.2, cols.w1, 0.48 + hov * 0.2, 1.0);
+    drawRibbonInRect(ctx, sx + 2, sw - 4, cy + sh * 0.24, 5, 3.0, -t * 0.95 + 1.1, cols.w2, 0.36 + hov * 0.16, 0.85);
+
+    // Top bar: dual-boot OS toggle pill + tiny status dots
+    const tabW = 24, tabH = 6.5;
+    const osIdx = Math.sin(t * 0.9) > 0 ? 1 : 0;
+    rrect(ctx, sx + 7, sy + 6, tabW, tabH, 3);
+    ctx.fillStyle = rgba(cols.w1, 0.14);
+    ctx.fill();
+    rrect(ctx, sx + 7 + osIdx * (tabW / 2), sy + 6, tabW / 2, tabH, 3);
+    ctx.fillStyle = rgba(cols.ui, 0.72);
+    ctx.fill();
+    // Battery / Wi-Fi micro ticks on top-right
+    ctx.fillStyle = rgba([255, 255, 255], 0.48);
+    ctx.fillRect(sx + sw - 16, sy + 7.5, 9, 4);
+    ctx.fillStyle = rgba(cols.ui, 0.85);
+    ctx.fillRect(sx + sw - 15, sy + 8.5, 6, 2);
+
+    // Horizontal SteamOS library shelf (3 tiles, active center hero card)
+    const activeSlot = (Math.sin(t * 1.05) * 0.5 + 0.5) * 2;
+    const cardW = sw * 0.24;
+    const cardH = sh * 0.46;
+    const gap = 5.5;
+    for (let i = 0; i < 3; i++) {
+      const dist = Math.abs(i - activeSlot);
+      const act = Math.max(0, 1 - dist);
+      const ch = cardH * (0.86 + act * 0.16);
+      const cw = cardW * (0.94 + act * 0.1);
+      const bx = cx + (i - 1) * (cardW + gap) - cw / 2;
+      const by = cy - ch / 2 + 2 - act * 2;
+      rrect(ctx, bx, by, cw, ch, 4);
+      ctx.fillStyle = rgba(act > 0.45 ? cols.ui : cols.w2, 0.08 + act * 0.2);
+      ctx.fill();
+      ctx.strokeStyle = rgba(act > 0.45 ? [255, 255, 255] : cols.w2, 0.26 + act * 0.52);
+      ctx.lineWidth = act > 0.45 ? 1.1 : 0.8;
+      ctx.stroke();
+      // Tiny title line inside tile
+      ctx.fillStyle = rgba(act > 0.45 ? [255, 255, 255] : cols.ui, 0.25 + act * 0.45);
+      ctx.fillRect(bx + 4, by + ch - 6.5, cw * 0.62, 1.8);
+    }
+
+    // Bottom hint pill
+    ctx.fillStyle = rgba([255, 255, 255], 0.28);
+    ctx.fillRect(sx + 8, sy + sh - 7.5, 16, 1.6);
+    ctx.beginPath();
+    ctx.arc(sx + sw - 10, sy + sh - 6.8, 2, 0, Math.PI * 2);
+    ctx.fillStyle = rgba(cols.ui, 0.72);
+    ctx.fill();
+    ctx.restore();
+
+    // Subtle glass sheen across screen
+    drawSheen(ctx, sx, sy, sw, sh, 7, t * 0.22, cols.ui, 0.9 + hov * 0.5);
+
+    // Side Hall-Effect sticks + micro buttons
+    const stickR = bh * 0.135;
+    drawStick(ctx, x + bw * 0.125, cy - bh * 0.16, stickR, t, 0, cols.ui, hov);
+    drawStick(ctx, x + bw * 0.875, cy - bh * 0.16, stickR, t, 1.8, cols.w2, hov);
+    // Tiny trackpad squares (Deck signature)
+    rrect(ctx, x + bw * 0.09, cy + bh * 0.1, bw * 0.085, bw * 0.085, 3);
+    ctx.strokeStyle = rgba(cols.w1, 0.45);
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    rrect(ctx, x + bw * 0.825, cy + bh * 0.1, bw * 0.085, bw * 0.085, 3);
+    ctx.stroke();
+
+    drawDust(ctx, w, h, t, cols.ui, 14, 1.1, 0.36 + hov * 0.2);
+  };
+
+  // --- Scene 2: Android Handhelds (Retroid, Odin, Anbernic RG) ---
+  const renderAndroid = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number) => {
+    const cx = w * 0.5;
+    const cy = h * 0.58 + Math.sin(t * 1.05 + 0.8) * 3;
+    const bw = Math.min(w * 0.82, 182);
+    const bh = bw * 0.44;
+    const x = cx - bw / 2;
+    const y = cy - bh / 2;
+
+    drawGrid(ctx, w, h, 28, cols.w2, 0.035 + hov * 0.02);
+    drawAmbient(ctx, cx, cy - 6, bw * 0.82, cols.w2, 0.18 + hov * 0.14);
+
+    // Sleek Android wide handheld body
+    rrect(ctx, x, y, bw, bh, bh * 0.34);
+    const bodyGrad = ctx.createLinearGradient(x, y, x, y + bh);
+    bodyGrad.addColorStop(0, rgba(mix([8, 16, 26], cols.w2, 0.14), 0.8));
+    bodyGrad.addColorStop(1, rgba([3, 7, 14], 0.88));
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+    glowStroke(ctx, cols.w2, 0.78 + hov * 0.18, 0.22 + hov * 0.12, 1.25);
+
+    // Wide AMOLED screen with layered ribbon wave UI
+    const sw = bw * 0.58;
+    const sh = bh * 0.74;
+    const sx = cx - sw / 2;
+    const sy = cy - sh / 2;
+    rrect(ctx, sx, sy, sw, sh, 8);
+    ctx.fillStyle = rgba([2, 7, 14], 0.92);
+    ctx.fill();
+    ctx.save();
+    rrect(ctx, sx, sy, sw, sh, 8);
+    ctx.clip();
+    drawRibbonInRect(ctx, sx + 2, sw - 4, cy + 5, 7.5, 2.8, t * 1.4, cols.ui, 0.58, 1.05);
+    drawRibbonInRect(ctx, sx + 2, sw - 4, cy - 2, 5.5, 2.2, -t * 1.0 + 1.5, cols.w2, 0.44, 0.9);
+    // Sliding carousel highlight box
+    const sel = (Math.sin(t * 1.2) * 0.5 + 0.5) * 2;
+    const cellW = sw * 0.22;
+    for (let i = 0; i < 3; i++) {
+      const dist = Math.abs(i - sel);
+      const act = Math.max(0, 1 - dist);
+      const bx = cx + (i - 1) * (cellW + 7) - cellW / 2;
+      const by = cy - cellW * 0.34 - act * 2;
+      rrect(ctx, bx, by, cellW, cellW * 0.68, 4);
+      ctx.fillStyle = rgba(cols.ui, 0.08 + act * 0.26);
+      ctx.fill();
+      ctx.strokeStyle = rgba(act > 0.4 ? [255, 255, 255] : cols.w2, 0.28 + act * 0.55);
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = rgba(cols.ui, 0.48 + hov * 0.28);
+    ctx.lineWidth = 1;
+    rrect(ctx, sx, sy, sw, sh, 8);
+    ctx.stroke();
+
+    drawSheen(ctx, sx, sy, sw, sh, 8, t * 0.25 + 0.3, cols.w2, 0.9 + hov * 0.5);
+
+    // Sticks + ABXY dots
+    drawStick(ctx, x + bw * 0.11, cy - bh * 0.1, bh * 0.135, t, 0.4, cols.ui, hov);
+    drawStick(ctx, x + bw * 0.89, cy + bh * 0.14, bh * 0.125, t, 2.2, cols.w2, hov);
+    const abx = x + bw * 0.89, aby = cy - bh * 0.18;
+    [[0, -6], [6, 0], [0, 6], [-6, 0]].forEach(([dx, dy], i) => {
+      ctx.beginPath();
+      ctx.arc(abx + dx, aby + dy, 2.1, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(i === 1 ? cols.ui : cols.w2, 0.55 + 0.3 * Math.sin(t * 2 + i));
+      ctx.fill();
+    });
+
+    drawDust(ctx, w, h, t, cols.w2, 13, 2.3, 0.34 + hov * 0.2);
+  };
+
+  // --- Scene 3: Linux Retro Handhelds (Anbernic XX, TrimUI, Miyoo) ---
+  const renderLinux = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number) => {
+    const cx = w * 0.5;
+    const cy = h * 0.56 + Math.sin(t * 1.15 + 1.4) * 2.5;
+    const bw = Math.min(w * 0.5, 106);
+    const bh = bw * 1.38;
+    const x = cx - bw / 2;
+    const y = cy - bh / 2;
+
+    drawGrid(ctx, w, h, 18, cols.w1, 0.045 + hov * 0.025);
+    drawAmbient(ctx, cx, cy - bh * 0.12, bw * 1.1, cols.ui, 0.16 + hov * 0.14);
+
+    // Vertical pocketable retro shell (Miyoo / RG35XX style)
+    rrect(ctx, x, y, bw, bh, 18);
+    const bodyGrad = ctx.createLinearGradient(x, y, x + bw, y + bh);
+    bodyGrad.addColorStop(0, rgba(mix([8, 16, 26], cols.w1, 0.14), 0.8));
+    bodyGrad.addColorStop(1, rgba([3, 7, 14], 0.9));
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+    glowStroke(ctx, cols.w1, 0.8 + hov * 0.16, 0.22 + hov * 0.12, 1.25);
+
+    // 4:3 CRT-inspired display with gentle scanlines & live pixel wave
+    const sw = bw * 0.78;
+    const sh = sw * 0.78;
+    const sx = cx - sw / 2;
+    const sy = y + bh * 0.095;
+    rrect(ctx, sx, sy, sw, sh, 8);
+    ctx.fillStyle = rgba([2, 8, 14], 0.94);
+    ctx.fill();
+
+    ctx.save();
+    rrect(ctx, sx, sy, sw, sh, 8);
+    ctx.clip();
+    // Subtle scanlines
+    ctx.fillStyle = rgba(cols.ui, 0.06);
+    for (let ly = sy; ly < sy + sh; ly += 4) {
+      ctx.fillRect(sx, ly, sw, 1);
+    }
+    // Animated minimalist pixel equalizer / retro skyline blocks
+    const colsN = 9;
+    const cell = (sw - 16) / colsN;
+    for (let i = 0; i < colsN; i++) {
+      const lvl = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * (2.2 + hov) + i * 0.7));
+      const blocks = Math.max(1, Math.round(lvl * 6));
+      for (let b = 0; b < blocks; b++) {
+        const bx = sx + 8 + i * cell + 1;
+        const by = sy + sh - 10 - b * 6.5;
+        const top = b === blocks - 1;
+        ctx.fillStyle = rgba(top ? [255, 255, 255] : b % 2 ? cols.w2 : cols.ui, top ? 0.8 : 0.28 + (b / 6) * 0.35);
+        ctx.fillRect(bx, by, cell - 2.5, 4);
+      }
+    }
+    // Moving CRT beam sweep
+    const beamPos = ((t * 0.35) % 1) * sh;
+    const bg = ctx.createLinearGradient(0, sy + beamPos - 10, 0, sy + beamPos + 10);
+    bg.addColorStop(0, rgba(cols.ui, 0));
+    bg.addColorStop(0.5, rgba(cols.ui, 0.16));
+    bg.addColorStop(1, rgba(cols.ui, 0));
+    ctx.fillStyle = bg;
+    ctx.fillRect(sx, sy + beamPos - 10, sw, 20);
+    ctx.restore();
+
+    rrect(ctx, sx, sy, sw, sh, 8);
+    ctx.strokeStyle = rgba(cols.ui, 0.52 + hov * 0.25);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    drawSheen(ctx, sx, sy, sw, sh, 8, t * 0.19 + 0.5, cols.ui, 0.85 + hov * 0.45);
+
+    // Glowing D-pad cross on lower left
+    const dpx = x + bw * 0.28;
+    const dpy = y + bh * 0.7;
+    const ds = bw * 0.085;
+    ctx.beginPath();
+    ctx.rect(dpx - ds * 1.45, dpy - ds * 0.5, ds * 2.9, ds);
+    ctx.rect(dpx - ds * 0.5, dpy - ds * 1.45, ds, ds * 2.9);
+    ctx.fillStyle = rgba(cols.w1, 0.16 + hov * 0.12);
+    ctx.fill();
+    ctx.strokeStyle = rgba(cols.ui, 0.65);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Classic angled 4 action buttons on lower right
+    const bx = x + bw * 0.74;
+    const by = y + bh * 0.69;
+    [[0, -8], [8, -1], [0, 7], [-8, -1]].forEach(([dx, dy], i) => {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.4 + i * 1.2);
+      ctx.beginPath();
+      ctx.arc(bx + dx, by + dy, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(cols.w2, 0.18 + pulse * 0.35);
+      ctx.fill();
+      ctx.strokeStyle = rgba(pulse > 0.65 ? [255, 255, 255] : cols.ui, 0.72);
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    });
+
+    // Bottom speaker grille slats
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = rgba(cols.w1, 0.35);
+      ctx.fillRect(x + bw * 0.63 + i * 5.5, y + bh * 0.87, 2.2, 8);
+    }
+
+    drawDust(ctx, w, h, t, cols.w1, 12, 3.7, 0.34 + hov * 0.2);
+  };
+
+  // --- Scene 4: Nintendo Switch (OLED / Lite / v1-v2 + thermal / Joy-Con snap) ---
+  const renderSwitch = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number) => {
+    const cx = w * 0.5;
+    const cy = h * 0.57 + Math.sin(t * 1.05 + 2.1) * 2.5;
+    const bodyW = Math.min(w * 0.82, 184);
+    const joyW = bodyW * 0.185;
+    const scrW = bodyW - joyW * 2 - 4;
+    const hgt = bodyW * 0.44;
+    const sy = cy - hgt / 2;
+
+    drawGrid(ctx, w, h, 24, cols.w2, 0.04 + hov * 0.02);
+    drawAmbient(ctx, cx, cy, bodyW * 0.8, cols.ui, 0.18 + hov * 0.14);
+
+    // Smooth Joy-Con rail slide animation (gentle vertical snap!)
+    const slideWave = Math.sin(t * 1.35);
+    const offset = Math.max(0, slideWave) * (10 + hov * 6);
+
+    // Center OLED tablet
+    const tx = cx - scrW / 2;
+    rrect(ctx, tx, sy, scrW, hgt, 7);
+    ctx.fillStyle = rgba([2, 8, 15], 0.9);
+    ctx.fill();
+    glowStroke(ctx, cols.w1, 0.78 + hov * 0.18, 0.22 + hov * 0.1, 1.2);
+
+    // Clean Nintendo Switch Home UI strictly inside OLED screen
+    ctx.save();
+    rrect(ctx, tx + 4, sy + 4, scrW - 8, hgt - 8, 4);
+    ctx.clip();
+
+    const scrX = tx + 4, scrY = sy + 4, innerW = scrW - 8, innerH = hgt - 8;
+    // Soft ribbon glow strictly inside display width
+    drawRibbonInRect(ctx, scrX + 2, innerW - 4, sy + hgt - 15, 4.5, 2.6, t * 1.5, cols.ui, 0.42 + hov * 0.18, 0.95);
+
+    // Top-right mini status dot & battery bar
+    ctx.fillStyle = rgba([255, 255, 255], 0.42);
+    ctx.fillRect(scrX + innerW - 14, scrY + 5, 8, 3.5);
+    ctx.fillStyle = rgba(cols.ui, 0.8);
+    ctx.fillRect(scrX + innerW - 13, scrY + 6, 5.5, 1.6);
+
+    // Row of 3 square Switch game tiles + gliding focus border
+    const tileS = innerW * 0.255;
+    const tGap = 5.5;
+    const rowY = cy - tileS * 0.56;
+    const focus = (Math.sin(t * 1.15) * 0.5 + 0.5) * 2;
+    for (let i = 0; i < 3; i++) {
+      const dist = Math.abs(i - focus);
+      const act = Math.max(0, 1 - dist);
+      const bx = cx + (i - 1) * (tileS + tGap) - tileS / 2;
+      rrect(ctx, bx, rowY - act * 1.5, tileS, tileS, 3.5);
+      ctx.fillStyle = rgba(act > 0.45 ? cols.ui : cols.w2, 0.08 + act * 0.22);
+      ctx.fill();
+      ctx.strokeStyle = rgba(act > 0.45 ? [255, 255, 255] : cols.w2, 0.26 + act * 0.58);
+      ctx.lineWidth = act > 0.45 ? 1.2 : 0.8;
+      ctx.stroke();
+    }
+
+    // Bottom classic Switch circular quick-menu icons
+    const iconY = sy + hgt - 13;
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.arc(cx + i * 11, iconY, 2.3, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(i === 0 ? cols.ui : [255, 255, 255], i === 0 ? 0.7 : 0.24);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    drawSheen(ctx, tx + 4, sy + 4, scrW - 8, hgt - 8, 5, t * 0.24 + 0.7, cols.ui, 0.95 + hov * 0.4);
+
+    // Rail guide ticks when Joy-Cons lift
+    if (offset > 1) {
+      ctx.save();
+      ctx.setLineDash([2, 3]);
+      ctx.strokeStyle = rgba(cols.ui, 0.45);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(tx - 1, sy + 4);
+      ctx.lineTo(tx - 1, sy - offset + 4);
+      ctx.moveTo(tx + scrW + 1, sy + 4);
+      ctx.lineTo(tx + scrW + 1, sy + offset + 4);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Left Joy-Con (slides UP slightly)
+    const lx = tx - joyW - 2;
+    const ly = sy - offset;
+    ctx.beginPath();
+    ctx.moveTo(lx + joyW * 0.65, ly);
+    ctx.lineTo(lx + joyW, ly);
+    ctx.lineTo(lx + joyW, ly + hgt);
+    ctx.lineTo(lx + joyW * 0.65, ly + hgt);
+    ctx.arcTo(lx, ly + hgt, lx, ly + hgt * 0.5, joyW * 0.62);
+    ctx.arcTo(lx, ly, lx + joyW * 0.65, ly, joyW * 0.62);
+    ctx.closePath();
+    ctx.fillStyle = rgba(mix([6, 14, 24], cols.ui, 0.22), 0.74);
+    ctx.fill();
+    glowStroke(ctx, cols.ui, 0.8 + hov * 0.16, 0.24, 1.2);
+    drawStick(ctx, lx + joyW * 0.5, ly + hgt * 0.29, joyW * 0.27, t, 0.2, cols.ui, hov);
+    // Directional buttons (left Joy-Con signature)
+    const ldx = lx + joyW * 0.5, ldy = ly + hgt * 0.65;
+    [[0, -6.5], [6.5, 0], [0, 6.5], [-6.5, 0]].forEach(([dx, dy]) => {
+      ctx.beginPath();
+      ctx.arc(ldx + dx, ldy + dy, 2, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(cols.ui, 0.52);
+      ctx.fill();
+    });
+
+    // Right Joy-Con (slides DOWN slightly)
+    const rx = tx + scrW + 2;
+    const ry = sy + offset * 0.65;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx + joyW * 0.35, ry);
+    ctx.arcTo(rx + joyW, ry, rx + joyW, ry + hgt * 0.5, joyW * 0.62);
+    ctx.arcTo(rx + joyW, ry + hgt, rx + joyW * 0.35, ry + hgt, joyW * 0.62);
+    ctx.lineTo(rx, ry + hgt);
+    ctx.closePath();
+    ctx.fillStyle = rgba(mix([6, 14, 24], cols.w2, 0.22), 0.74);
+    ctx.fill();
+    glowStroke(ctx, cols.w2, 0.8 + hov * 0.16, 0.24, 1.2);
+    drawStick(ctx, rx + joyW * 0.5, ry + hgt * 0.64, joyW * 0.27, t, 2.5, cols.w2, hov);
+    // ABXY buttons (right Joy-Con signature)
+    const rbx = rx + joyW * 0.5, rby = ry + hgt * 0.29;
+    [[0, -6.5], [6.5, 0], [0, 6.5], [-6.5, 0]].forEach(([dx, dy], i) => {
+      ctx.beginPath();
+      ctx.arc(rbx + dx, rby + dy, 2, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(i === 1 ? cols.ui : cols.w2, 0.55 + 0.25 * Math.sin(t * 2 + i));
+      ctx.fill();
+    });
+
+    drawDust(ctx, w, h, t, cols.ui, 13, 4.9, 0.36 + hov * 0.2);
+  };
+
+  // --- Scene 5: PS Vita / PSP (Dedicated Sony handheld with inner XMB wave) ---
+  const renderVita = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number) => {
+    const cx = w * 0.5;
+    const cy = h * 0.59 + Math.sin(t * 1.1 + 3.0) * 3;
+    const bw = Math.min(w * 0.86, 174);
+    const bh = bw * 0.45;
+    const x = cx - bw / 2;
+    const y = cy - bh / 2;
+
+    drawGrid(ctx, w, h, 22, cols.w2, 0.035 + hov * 0.02);
+    drawAmbient(ctx, cx, cy, bw * 0.88, cols.w2, 0.19 + hov * 0.14);
+
+    // Classic pill/oval PS Vita / PSP outline
+    rrect(ctx, x, y, bw, bh, bh * 0.49);
+    const bodyGrad = ctx.createLinearGradient(x, y, x + bw, y + bh);
+    bodyGrad.addColorStop(0, rgba(mix([8, 16, 28], cols.w2, 0.16), 0.78));
+    bodyGrad.addColorStop(1, rgba([3, 7, 15], 0.88));
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+    glowStroke(ctx, cols.w2, 0.78 + hov * 0.2, 0.24 + hov * 0.12, 1.25);
+
+    // OLED widescreen display
+    const sw = bw * 0.55;
+    const sh = bh * 0.76;
+    const sx = cx - sw / 2;
+    const sy = cy - sh / 2;
+    rrect(ctx, sx, sy, sw, sh, 6);
+    ctx.fillStyle = rgba([2, 8, 16], 0.92);
+    ctx.fill();
+
+    // Iconic PS3/PSP XMB double ribbon + crossbar strictly inside screen
+    ctx.save();
+    rrect(ctx, sx, sy, sw, sh, 6);
+    ctx.clip();
+    drawRibbonInRect(ctx, sx + 2, sw - 4, cy + 4, 7.2, 2.7, t * 1.5, cols.ui, 0.78, 1.15);
+    drawRibbonInRect(ctx, sx + 2, sw - 4, cy - 2, 5.2, 2.2, -t * 1.1 + 0.8, cols.w2, 0.56, 0.9);
+    for (let i = -2; i <= 2; i++) {
+      const ix = cx + i * 13;
+      const iy = cy - 10;
+      const active = i === Math.round(Math.sin(t * 0.8) * 1.2);
+      ctx.beginPath();
+      ctx.arc(ix, iy, active ? 2.9 : 1.55, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(active ? [255, 255, 255] : cols.w2, active ? 0.92 : 0.35);
+      ctx.fill();
+    }
+    ctx.restore();
+    rrect(ctx, sx, sy, sw, sh, 6);
+    ctx.strokeStyle = rgba(cols.ui, 0.55);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    drawSheen(ctx, sx, sy, sw, sh, 6, t * 0.21 + 0.15, [255, 255, 255], 0.9 + hov * 0.45);
+
+    // Classic Vita analog sticks + face glyph dots
+    drawStick(ctx, x + bw * 0.14, cy + bh * 0.15, bh * 0.115, t, 1.0, cols.w1, hov);
+    drawStick(ctx, x + bw * 0.86, cy + bh * 0.15, bh * 0.115, t, 3.1, cols.w2, hov);
+    const vbx = x + bw * 0.86, vby = cy - bh * 0.19;
+    [[0, -5], [5, 0], [0, 5], [-5, 0]].forEach(([dx, dy], i) => {
+      ctx.beginPath();
+      ctx.arc(vbx + dx, vby + dy, 1.75, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(i % 2 ? cols.ui : cols.w2, 0.65);
+      ctx.fill();
+    });
+
+    drawDust(ctx, w, h, t, cols.w2, 13, 6.2, 0.38 + hov * 0.2);
+  };
+
+  // --- Scene 6: Nintendo 3DS / New 3DS XL / 2DS (Dedicated clamshell dual-screen) ---
+  const render3ds = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number) => {
+    const cx = w * 0.5;
+    const cy = h * 0.58 + Math.sin(t * 1.12 + 0.9) * 2.5;
+    const bw = Math.min(w * 0.72, 128);
+    const topH = bw * 0.56;
+    const botH = bw * 0.52;
+    const hingeH = 7;
+    const totalH = topH + hingeH + botH;
+    const topY = cy - totalH / 2;
+    const botY = topY + topH + hingeH;
+    const x = cx - bw / 2;
+
+    drawGrid(ctx, w, h, 20, cols.ui, 0.038 + hov * 0.02);
+    drawAmbient(ctx, cx, cy, bw * 0.92, cols.ui, 0.18 + hov * 0.14);
+
+    // Top shell (slightly wider bezel with stereo speaker dots)
+    rrect(ctx, x, topY, bw, topH, 11);
+    const topGrad = ctx.createLinearGradient(x, topY, x + bw, topY + topH);
+    topGrad.addColorStop(0, rgba(mix([8, 18, 28], cols.ui, 0.16), 0.8));
+    topGrad.addColorStop(1, rgba([3, 8, 16], 0.9));
+    ctx.fillStyle = topGrad;
+    ctx.fill();
+    glowStroke(ctx, cols.ui, 0.8 + hov * 0.18, 0.22 + hov * 0.12, 1.2);
+
+    // Upper wide 3D screen with subtle stereoscopic ribbon & layered card UI
+    const usw = bw * 0.74;
+    const ush = topH * 0.74;
+    const usx = cx - usw / 2;
+    const usy = topY + (topH - ush) / 2;
+    rrect(ctx, usx, usy, usw, ush, 5);
+    ctx.fillStyle = rgba([2, 8, 15], 0.94);
+    ctx.fill();
+    ctx.save();
+    rrect(ctx, usx, usy, usw, ush, 5);
+    ctx.clip();
+    drawRibbonInRect(ctx, usx + 2, usw - 4, usy + ush * 0.54, 5.5, 2.6, t * 1.4, cols.ui, 0.72, 1.05);
+    drawRibbonInRect(ctx, usx + 2, usw - 4, usy + ush * 0.48, 4.0, 2.0, -t * 1.0 + 1.0, cols.w2, 0.46, 0.85);
+    // Tiny top camera/3D parallax indicator line
+    ctx.fillStyle = rgba([255, 255, 255], 0.32);
+    ctx.fillRect(usx + 6, usy + 5, 16, 1.6);
+    ctx.fillStyle = rgba(cols.ui, 0.82);
+    ctx.fillRect(usx + usw - 13, usy + 4.5, 7, 2.6);
+    ctx.restore();
+    rrect(ctx, usx, usy, usw, ush, 5);
+    ctx.strokeStyle = rgba(cols.w2, 0.55 + hov * 0.25);
+    ctx.lineWidth = 0.95;
+    ctx.stroke();
+    drawSheen(ctx, usx, usy, usw, ush, 5, t * 0.24 + 0.4, [255, 255, 255], 0.9 + hov * 0.45);
+
+    // Side speaker holes on upper lid
+    [-1, 1].forEach((side) => {
+      const sxp = cx + side * (bw * 0.435);
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.arc(sxp, topY + topH * 0.5 + i * 4.5, 1.05, 0, Math.PI * 2);
+        ctx.fillStyle = rgba(cols.ui, 0.55);
+        ctx.fill();
+      }
+    });
+
+    // Center glowing hinge bar + tiny power/streetpass LED dot
+    rrect(ctx, x + 2, topY + topH + 1, bw - 4, hingeH - 2, 2.5);
+    ctx.fillStyle = rgba(mix([6, 14, 24], cols.w2, 0.22), 0.9);
+    ctx.fill();
+    ctx.strokeStyle = rgba(cols.ui, 0.45);
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    const ledPulse = 0.45 + 0.55 * Math.sin(t * 2.6);
+    ctx.beginPath();
+    ctx.arc(x + bw - 9, topY + topH + hingeH / 2, 1.6, 0, Math.PI * 2);
+    ctx.fillStyle = rgba(cols.ui, 0.5 + ledPulse * 0.5);
+    ctx.fill();
+
+    // Bottom shell (Circle Pad + lower touch screen + D-pad + ABXY)
+    rrect(ctx, x, botY, bw, botH, 11);
+    const botGrad = ctx.createLinearGradient(x, botY, x + bw, botY + botH);
+    botGrad.addColorStop(0, rgba(mix([8, 16, 26], cols.w2, 0.14), 0.82));
+    botGrad.addColorStop(1, rgba([3, 7, 15], 0.92));
+    ctx.fillStyle = botGrad;
+    ctx.fill();
+    glowStroke(ctx, cols.w2, 0.78 + hov * 0.18, 0.22 + hov * 0.1, 1.2);
+
+    // Lower touch screen (narrower 4:3)
+    const lsw = bw * 0.48;
+    const lsh = botH * 0.72;
+    const lsx = cx - lsw / 2;
+    const lsy = botY + (botH - lsh) / 2 - 2;
+    rrect(ctx, lsx, lsy, lsw, lsh, 4);
+    ctx.fillStyle = rgba([2, 8, 15], 0.94);
+    ctx.fill();
+    ctx.save();
+    rrect(ctx, lsx, lsy, lsw, lsh, 4);
+    ctx.clip();
+    // 3x2 mini tile grid on lower touch screen
+    const gw = (lsw - 12) / 3;
+    const gh = (lsh - 10) / 2;
+    const hiIdx = Math.floor((t * 0.9) % 6);
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        const idx = r * 3 + c;
+        const tx = lsx + 4 + c * (gw + 2);
+        const ty = lsy + 4 + r * (gh + 2);
+        rrect(ctx, tx, ty, gw, gh, 2);
+        ctx.fillStyle = rgba(idx === hiIdx ? cols.ui : cols.w2, idx === hiIdx ? 0.38 : 0.12);
+        ctx.fill();
+        ctx.strokeStyle = rgba(idx === hiIdx ? [255, 255, 255] : cols.ui, idx === hiIdx ? 0.75 : 0.28);
+        ctx.lineWidth = 0.75;
+        ctx.stroke();
+      }
+    }
+    // Gentle stylus touch ripple on highlighted tile
+    const rip = (t * 0.9) % 1;
+    const hx = lsx + 4 + (hiIdx % 3) * (gw + 2) + gw / 2;
+    const hy = lsy + 4 + Math.floor(hiIdx / 3) * (gh + 2) + gh / 2;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 2 + rip * 9, 0, Math.PI * 2);
+    ctx.strokeStyle = rgba(cols.ui, (1 - rip) * 0.55);
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+    ctx.restore();
+    rrect(ctx, lsx, lsy, lsw, lsh, 4);
+    ctx.strokeStyle = rgba(cols.ui, 0.52);
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    // Home bar dot beneath lower screen
+    ctx.fillStyle = rgba([255, 255, 255], 0.45);
+    ctx.fillRect(cx - 5, botY + botH - 6.5, 10, 2);
+
+    // Left: Circle Pad + mini D-pad
+    drawStick(ctx, x + bw * 0.13, botY + botH * 0.31, 8.2, t, 0.7, cols.ui, hov);
+    const dxp = x + bw * 0.13, dyp = botY + botH * 0.69;
+    ctx.fillStyle = rgba(cols.w2, 0.52);
+    ctx.fillRect(dxp - 5.5, dyp - 1.6, 11, 3.2);
+    ctx.fillRect(dxp - 1.6, dyp - 5.5, 3.2, 11);
+
+    // Right: ABXY buttons
+    const rbp = x + bw * 0.87, rby = botY + botH * 0.38;
+    [[0, -5.5], [5.5, 0], [0, 5.5], [-5.5, 0]].forEach(([dx, dy], i) => {
+      ctx.beginPath();
+      ctx.arc(rbp + dx, rby + dy, 2, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(i === 1 ? cols.ui : cols.w2, 0.58 + 0.25 * Math.sin(t * 2 + i));
+      ctx.fill();
+    });
+
+    drawDust(ctx, w, h, t, cols.ui, 12, 5.4, 0.34 + hov * 0.2);
+  };
+
+  // --- Scene 6: Remote Session (СПб ↔ РФ live link pulses) ---
+  const renderRemote = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number) => {
+    const cx = w * 0.5;
+    const cy = h * 0.56;
+    const rad = Math.min(w, h) * 0.36;
+
+    drawGrid(ctx, w, h, 26, cols.w1, 0.045 + hov * 0.025);
+    drawAmbient(ctx, cx, cy, rad * 1.45, cols.w1, 0.18 + hov * 0.14);
+
+    // Soft rotating orbital rings
+    [0.62, 0.88, 1.12].forEach((m, i) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rad * m, rad * m * 0.44, (i - 1) * 0.28 + Math.sin(t * 0.4 + i) * 0.05, 0, Math.PI * 2);
+      ctx.strokeStyle = rgba(i === 1 ? cols.ui : cols.w2, 0.18 + (i === 1 ? 0.16 : 0) + hov * 0.12);
+      ctx.lineWidth = i === 1 ? 1.15 : 0.85;
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Two endpoints: Master Workstation (top-left) ↔ Client Handheld (bottom-right)
+    const n1x = cx - rad * 0.62, n1y = cy - rad * 0.42;
+    const n2x = cx + rad * 0.62, n2y = cy + rad * 0.42;
+
+    // Curved data arc between nodes
+    const cpX = cx + Math.sin(t * 0.8) * 14;
+    const cpY = cy - rad * 0.58;
+    ctx.beginPath();
+    ctx.moveTo(n1x, n1y);
+    ctx.quadraticCurveTo(cpX, cpY, n2x, n2y);
+    ctx.strokeStyle = rgba(cols.w1, 0.25);
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    ctx.strokeStyle = rgba(cols.ui, 0.72);
+    ctx.lineWidth = 1.15;
+    ctx.stroke();
+
+    // Reverse arc
+    const cpX2 = cx - Math.sin(t * 0.8) * 14;
+    const cpY2 = cy + rad * 0.62;
+    ctx.beginPath();
+    ctx.moveTo(n2x, n2y);
+    ctx.quadraticCurveTo(cpX2, cpY2, n1x, n1y);
+    ctx.strokeStyle = rgba(cols.w2, 0.42);
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 5]);
+    ctx.lineDashOffset = -t * 22;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Traveling glowing packet pulses along both arcs
+    const qbez = (p0: number, p1: number, p2: number, u: number) =>
+      (1 - u) * (1 - u) * p0 + 2 * (1 - u) * u * p1 + u * u * p2;
+
+    for (let i = 0; i < 3; i++) {
+      const u1 = ((t * (0.42 + hov * 0.2) + i * 0.33) % 1);
+      const px = qbez(n1x, cpX, n2x, u1);
+      const py = qbez(n1y, cpY, n2y, u1);
+      drawAmbient(ctx, px, py, 14, cols.ui, 0.55);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      const u2 = ((t * (0.36 + hov * 0.16) + i * 0.33 + 0.16) % 1);
+      const qx = qbez(n2x, cpX2, n1x, u2);
+      const qy = qbez(n2y, cpY2, n1y, u2);
+      drawAmbient(ctx, qx, qy, 11, cols.w2, 0.48);
+      ctx.fillStyle = rgba(cols.w2, 0.95);
+      ctx.beginPath();
+      ctx.arc(qx, qy, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Center live glass badge (subtle console icon outline)
+    const mw = 54, mh = 28;
+    rrect(ctx, cx - mw / 2, cy - mh / 2, mw, mh, 10);
+    ctx.fillStyle = rgba([4, 12, 22], 0.85);
+    ctx.fill();
+    glowStroke(ctx, cols.ui, 0.75 + hov * 0.2, 0.22, 1.15);
+    // Live audio/signal bars inside center chip
+    for (let i = 0; i < 5; i++) {
+      const bh = 4 + Math.abs(Math.sin(t * 2.8 + i * 0.9)) * 10;
+      ctx.fillStyle = rgba(i === 2 ? [255, 255, 255] : cols.ui, 0.85);
+      ctx.fillRect(cx - 12 + i * 5.5, cy - bh / 2, 2.8, bh);
+    }
+
+    // Node beacons (radar ripples)
+    [[n1x, n1y, cols.ui, 0], [n2x, n2y, cols.w2, 1.6]].forEach(([nx, ny, col, ph]) => {
+      const c = col as RGB;
+      const rip = ((t * 0.65 + (ph as number)) % 1);
+      ctx.beginPath();
+      ctx.arc(nx as number, ny as number, 6 + rip * 22, 0, Math.PI * 2);
+      ctx.strokeStyle = rgba(c, (1 - rip) * 0.5);
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(nx as number, ny as number, 6, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(c, 0.26);
+      ctx.fill();
+      ctx.strokeStyle = rgba([255, 255, 255], 0.85);
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    });
+
+    drawDust(ctx, w, h, t, cols.ui, 18, 8.1, 0.38 + hov * 0.22);
+  };
+
+  // Sculpted Matte 3D hardware primitives (Apple / Sony industrial aesthetic)
+  const matteShell = (
+    ctx: CanvasRenderingContext2D,
+    x: number, y: number, w: number, h: number, r: number,
+    tint?: RGB, hov = 0
+  ) => {
+    const baseTop = tint ? mix([22, 29, 38], tint, 0.24) : [26, 33, 44];
+    const baseMid = tint ? mix([12, 17, 24], tint, 0.14) : [14, 19, 27];
+    const baseBot = tint ? mix([5, 8, 13], tint, 0.08) : [6, 9, 14];
+
+    // Zero-cost silky soft studio shadow ellipse (replaces CPU-heavy shadowBlur)
+    ctx.save();
+    const shG = ctx.createRadialGradient(x + w * 0.5, y + h + 6, w * 0.08, x + w * 0.5, y + h + 6, w * 0.58);
+    shG.addColorStop(0, rgba([0, 0, 0], 0.44 + hov * 0.08));
+    shG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shG;
+    ctx.beginPath();
+    ctx.ellipse(x + w * 0.5, y + h + 6, w * 0.52, Math.max(8, h * 0.16), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    rrect(ctx, x, y, w, h, r);
+    const bodyGrad = ctx.createLinearGradient(x, y, x, y + h);
+    bodyGrad.addColorStop(0, rgba(baseTop, 0.96));
+    bodyGrad.addColorStop(0.45, rgba(baseMid, 0.98));
+    bodyGrad.addColorStop(1, rgba(baseBot, 0.99));
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // Subtle 1px rim (brighter white specular bevel across top edge!)
+    ctx.save();
+    rrect(ctx, x, y, w, h, r);
+    const rimGrad = ctx.createLinearGradient(x, y, x, y + h);
+    rimGrad.addColorStop(0, rgba([255, 255, 255], 0.34 + hov * 0.14));
+    rimGrad.addColorStop(0.28, rgba([255, 255, 255], 0.1));
+    rimGrad.addColorStop(0.75, rgba([255, 255, 255], 0.04));
+    rimGrad.addColorStop(1, rgba([0, 0, 0], 0.45));
+    ctx.strokeStyle = rimGrad;
+    ctx.lineWidth = 1.05 * Math.min(1.4, Math.max(0.75, fx.lineWidth));
+    ctx.stroke();
+
+    // Ultra-subtle inner top highlight line
+    rrect(ctx, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1));
+    const innerBevel = ctx.createLinearGradient(x, y, x, y + h * 0.25);
+    innerBevel.addColorStop(0, rgba([255, 255, 255], 0.12));
+    innerBevel.addColorStop(1, rgba([255, 255, 255], 0));
+    ctx.strokeStyle = innerBevel;
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const matteStick = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, hov = 0) => {
+    // Recessed concave well
+    ctx.beginPath();
+    ctx.arc(x, y, r * 1.12, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.fill();
+    // Raised thumbstick cap with subtle top light
+    const sg = ctx.createRadialGradient(x - r * 0.28, y - r * 0.28, r * 0.1, x, y, r);
+    sg.addColorStop(0, rgba([56, 66, 80], 0.95));
+    sg.addColorStop(0.65, rgba([20, 25, 33], 0.98));
+    sg.addColorStop(1, rgba([6, 9, 13], 1));
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.86, 0, Math.PI * 2);
+    ctx.fillStyle = sg;
+    ctx.fill();
+    ctx.strokeStyle = rgba([255, 255, 255], 0.14 + hov * 0.1);
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+    // Inner dimple ring
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.44, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+  };
+
+  const matteDpad = (ctx: CanvasRenderingContext2D, cx: number, cy: number, arm: number) => {
+    const t = arm * 0.68;
+    ctx.save();
+    ctx.fillStyle = rgba([18, 23, 31], 0.98);
+    ctx.strokeStyle = rgba([255, 255, 255], 0.12);
+    ctx.lineWidth = 0.65;
+    ctx.beginPath();
+    ctx.rect(cx - arm, cy - t / 2, arm * 2, t);
+    ctx.rect(cx - t / 2, cy - arm, t, arm * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const matteBtns = (ctx: CanvasRenderingContext2D, cx: number, cy: number, sp: number, r = 2.2, accent?: RGB) => {
+    [[0, -sp], [sp, 0], [0, sp], [-sp, 0]].forEach(([dx, dy], i) => {
+      ctx.beginPath();
+      ctx.arc(cx + dx, cy + dy, r, 0, Math.PI * 2);
+      ctx.fillStyle = accent && i === 1 ? rgba(accent, 0.42) : rgba([28, 35, 46], 0.96);
+      ctx.fill();
+      ctx.strokeStyle = rgba([255, 255, 255], accent && i === 1 ? 0.35 : 0.16);
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    });
+  };
+
+  const matteScreenBg = (
+    ctx: CanvasRenderingContext2D,
+    sx: number, sy: number, sw: number, sh: number, r: number,
+    col1: RGB, col2: RGB, hov = 0
+  ) => {
+    // Soft ambient backlight spill onto surrounding bezel
+    drawAmbient(ctx, sx + sw / 2, sy + sh / 2, sw * 0.78, col1, (0.16 + hov * 0.1));
+    // Crisp dark bezel frame
+    rrect(ctx, sx - 1.5, sy - 1.5, sw + 3, sh + 3, r + 1);
+    ctx.fillStyle = 'rgba(2, 4, 7, 0.96)';
+    ctx.fill();
+    // Lit OLED display surface gradient
+    ctx.save();
+    rrect(ctx, sx, sy, sw, sh, r);
+    ctx.clip();
+    const g = ctx.createLinearGradient(sx, sy, sx + sw, sy + sh);
+    g.addColorStop(0, rgba(mix([7, 13, 21], col1, 0.24), 1));
+    g.addColorStop(1, rgba(mix([4, 8, 14], col2, 0.18), 1));
+    ctx.fillStyle = g;
+    ctx.fillRect(sx, sy, sw, sh);
+    ctx.restore();
+  };
+
+  // --- Matte 3D / OS Live Renderers (Zero Grid · Only Screen Glows · XMB Wave ONLY on Vita!) ---
+  const renderX86Matte = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number, live: boolean) => {
+    const cx = w * 0.5;
+    const cy = h * 0.57 + Math.sin(t * 0.95) * (live ? 2.2 : 1.0) * fx.floatAmp;
+    const bw = Math.min(w * 0.72, 268);
+    const bh = bw * 0.46;
+    const x = cx - bw / 2, y = cy - bh / 2;
+    const sw = bw * 0.52, sh = bh * 0.76;
+    const sx = cx - sw / 2, sy = cy - sh / 2;
+
+    // Low-profile flush L1/R1 shoulder bumpers
+    [x + bw * 0.14, x + bw * 0.72].forEach((bx) => {
+      rrect(ctx, bx, y - 1.3, bw * 0.14, 4.6, 2.2);
+      ctx.fillStyle = 'rgba(30, 38, 49, 0.94)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    });
+
+    matteShell(ctx, x, y, bw, bh, bh * 0.28, undefined, hov);
+    matteScreenBg(ctx, sx, sy, sw, sh, 6, cols.ui, [110, 170, 255], hov);
+
+    ctx.save();
+    rrect(ctx, sx, sy, sw, sh, 6);
+    ctx.clip();
+    if (live) {
+      // Smooth SteamOS ↔ Windows dual-boot segmented pill + library covers
+      const osFlip = Math.sin(t * 0.75) > 0 ? 1 : 0;
+      const barW = 40, barH = 8;
+      rrect(ctx, sx + 6, sy + 5.5, barW, barH, 4);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fill();
+      rrect(ctx, sx + 6 + osFlip * (barW / 2), sy + 5.5, barW / 2, barH, 4);
+      ctx.fillStyle = osFlip ? 'rgba(105, 178, 255, 0.85)' : rgba(cols.ui, 0.82);
+      ctx.fill();
+      // tiny battery bar
+      ctx.fillStyle = 'rgba(255,255,255,0.48)';
+      ctx.fillRect(sx + sw - 14, sy + 7.5, 8, 3.8);
+      ctx.fillStyle = rgba(cols.ui, 0.88);
+      ctx.fillRect(sx + sw - 13, sy + 8.5, 5.5, 1.8);
+
+      // 3 crisp game cover cards with gentle active focus slide (NO wave!)
+      const focus = (Math.sin(t * 0.95) * 0.5 + 0.5) * 2;
+      const cw = sw * 0.25, ch = sh * 0.52, gap = 4.5;
+      const tints: RGB[] = [[98, 210, 198], [116, 168, 255], [164, 218, 232]];
+      for (let i = 0; i < 3; i++) {
+        const act = Math.max(0, 1 - Math.abs(i - focus));
+        const tx = cx + (i - 1) * (cw + gap) - cw / 2;
+        const ty = sy + sh - ch - 6 - act * 2;
+        rrect(ctx, tx, ty, cw, ch, 3.5);
+        const cg = ctx.createLinearGradient(tx, ty, tx, ty + ch);
+        cg.addColorStop(0, rgba(tints[i], 0.28 + act * 0.42));
+        cg.addColorStop(1, rgba(tints[i], 0.08 + act * 0.14));
+        ctx.fillStyle = cg;
+        ctx.fill();
+        if (act > 0.35) {
+          ctx.strokeStyle = rgba([255, 255, 255], 0.35 + act * 0.5);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+    } else {
+      // Quiet Matte 3D mode: clean soft glowing center window + minimal bar
+      rrect(ctx, cx - sw * 0.28, cy - sh * 0.22, sw * 0.56, sh * 0.46, 4);
+      ctx.fillStyle = rgba(cols.ui, 0.16);
+      ctx.fill();
+      ctx.fillStyle = rgba([255, 255, 255], 0.28);
+      ctx.fillRect(cx - 10, cy + sh * 0.3, 20, 1.8);
+    }
+    ctx.restore();
+
+    // Subtle glass sheen + screen border
+    drawSheen(ctx, sx, sy, sw, sh, 6, t * 0.18, [255, 255, 255], 0.65 + hov * 0.4);
+    rrect(ctx, sx, sy, sw, sh, 6);
+    ctx.strokeStyle = rgba([255, 255, 255], 0.16);
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+
+    // Clean, spacious Steam Deck controls (zero overlap, uniform detail)
+    matteStick(ctx, x + bw * 0.125, cy - bh * 0.18, bh * 0.12, hov);
+    matteStick(ctx, x + bw * 0.875, cy - bh * 0.18, bh * 0.12, hov);
+    // Signature square recessed trackpads
+    const tpS = bw * 0.095;
+    [x + bw * 0.125 - tpS / 2, x + bw * 0.875 - tpS / 2].forEach((px) => {
+      rrect(ctx, px, cy + bh * 0.09, tpS, tpS, 2.6);
+      ctx.fillStyle = 'rgba(0,0,0,0.48)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 0.65;
+      ctx.stroke();
+    });
+    drawDust(ctx, w, h, t, cols.ui, live ? 8 : 0, 1.1, 0.24 + hov * 0.14);
+  };
+
+  const snesBtns = (ctx: CanvasRenderingContext2D, cx: number, cy: number, sp: number, r = 3.0) => {
+    // Authentic muted-gloss SNES/Miyoo/RP6 palette: X=blue(top), A=red(right), B=yellow(bot), Y=green(left)
+    const spec: Array<[number, number, RGB]> = [
+      [0, -sp, [66, 118, 224]],  // X blue
+      [sp, 0,  [212, 68, 76]],   // A red
+      [0, sp,  [226, 194, 72]],  // B yellow
+      [-sp, 0, [68, 178, 108]]   // Y green
+    ];
+    spec.forEach(([dx, dy, c]) => {
+      const bx = cx + dx, by = cy + dy;
+      const g = ctx.createRadialGradient(bx - r * 0.3, by - r * 0.3, r * 0.1, bx, by, r);
+      g.addColorStop(0, rgba(mix(c, [255, 255, 255], 0.35), 0.95));
+      g.addColorStop(0.6, rgba(c, 0.9));
+      g.addColorStop(1, rgba(mix(c, [0, 0, 0], 0.55), 0.95));
+      ctx.beginPath();
+      ctx.arc(bx, by, r, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 0.55;
+      ctx.stroke();
+    });
+  };
+
+  const renderAndroidMatte = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number, live: boolean) => {
+    // Exact Retroid Pocket 6 (RP6) matte handheld silhouette
+    const cx = w * 0.5;
+    const cy = h * 0.57 + Math.sin(t * 0.92 + 0.7) * (live ? 2.2 : 1.0) * fx.floatAmp;
+    const bw = Math.min(w * 0.72, 268);
+    const bh = bw * 0.43;
+    const x = cx - bw / 2, y = cy - bh / 2;
+
+    // Low-profile flush L1/R1 shoulder bumpers hugging the top curve
+    [x + bw * 0.14, x + bw * 0.745].forEach((bx) => {
+      rrect(ctx, bx, y - 1.2, bw * 0.115, 4.5, 2.2);
+      ctx.fillStyle = 'rgba(34, 43, 56, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    });
+
+    matteShell(ctx, x, y, bw, bh, bh * 0.48, [96, 128, 178], hov);
+
+    // Full-height RP6 OLED glass screen with slim bezel
+    const sw = bw * 0.56, sh = bh * 0.84;
+    const sx = cx - sw / 2, sy = cy - sh / 2;
+    matteScreenBg(ctx, sx, sy, sw, sh, 4.5, [108, 198, 224], [134, 118, 232], hov);
+
+    ctx.save();
+    rrect(ctx, sx, sy, sw, sh, 4.5);
+    ctx.clip();
+    if (live) {
+      // Minimal launcher clock bar
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillRect(sx + 7, sy + 5.5, 11, 2.2);
+      ctx.fillStyle = rgba(cols.ui, 0.78);
+      ctx.beginPath();
+      ctx.arc(sx + sw - 8, sy + 6.5, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4 softly tinted rounded Android launcher app icons
+      const tiles: RGB[] = [[102, 232, 206], [116, 174, 255], [160, 146, 255], [122, 224, 164]];
+      const ts = Math.min(18, sw * 0.2), gap = 4.5;
+      const total = tiles.length * ts + (tiles.length - 1) * gap;
+      const activeIdx = Math.floor((t * 0.85) % tiles.length);
+      tiles.forEach((tc, i) => {
+        const isAct = i === activeIdx;
+        const tx = cx - total / 2 + i * (ts + gap);
+        const ty = cy - ts / 2 + 2 - (isAct ? 2.5 : 0);
+        rrect(ctx, tx, ty, ts, ts, 5);
+        const tg = ctx.createLinearGradient(tx, ty, tx + ts, ty + ts);
+        tg.addColorStop(0, rgba(tc, isAct ? 0.9 : 0.34));
+        tg.addColorStop(1, rgba(tc, isAct ? 0.44 : 0.14));
+        ctx.fillStyle = tg;
+        ctx.fill();
+        if (isAct) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+          ctx.lineWidth = 0.95;
+          ctx.stroke();
+        }
+      });
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = rgba([255, 255, 255], i === activeIdx ? 0.82 : 0.22);
+        ctx.beginPath();
+        ctx.arc(cx - 7.5 + i * 5, sy + sh - 5.5, i === activeIdx ? 1.5 : 1.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      rrect(ctx, sx + 10, cy - 8, sw - 20, 16, 6);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fill();
+    }
+    ctx.restore();
+
+    drawSheen(ctx, sx, sy, sw, sh, 4.5, t * 0.2 + 0.3, [255, 255, 255], 0.72 + hov * 0.4);
+    rrect(ctx, sx, sy, sw, sh, 4.5);
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+
+    // Left RP6 cluster: D-pad on TOP + RGB-ring analog stick on BOTTOM
+    matteDpad(ctx, x + bw * 0.115, cy - bh * 0.21, bh * 0.115);
+    const lStX = x + bw * 0.115, lStY = cy + bh * 0.17, stR = bh * 0.11;
+    // Signature RP6 luminous RGB stick halo
+    const rgbCol = mix([112, 148, 255], cols.ui, 0.5 + 0.5 * Math.sin(t * 1.1));
+    ctx.beginPath();
+    ctx.arc(lStX, lStY, stR * 1.32, 0, Math.PI * 2);
+    ctx.strokeStyle = rgba(rgbCol, 0.55 + hov * 0.28);
+    ctx.lineWidth = 1.65;
+    ctx.stroke();
+    matteStick(ctx, lStX, lStY, stR, hov);
+
+    // Right RP6 cluster: SNES colored ABXY on TOP + RGB-ring analog stick on BOTTOM
+    snesBtns(ctx, x + bw * 0.885, cy - bh * 0.21, 6.2, 2.75);
+    const rStX = x + bw * 0.885, rStY = cy + bh * 0.17;
+    ctx.beginPath();
+    ctx.arc(rStX, rStY, stR * 1.32, 0, Math.PI * 2);
+    ctx.strokeStyle = rgba(rgbCol, 0.55 + hov * 0.28);
+    ctx.lineWidth = 1.65;
+    ctx.stroke();
+    matteStick(ctx, rStX, rStY, stR, hov);
+
+    drawDust(ctx, w, h, t, cols.w2, live ? 8 : 0, 2.3, 0.22 + hov * 0.12);
+  };
+
+  const renderLinuxMatte = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number, live: boolean) => {
+    // Exact Miyoo Mini Plus silhouette (flush nearly borderless top screen + Menu dot + SNES buttons + tilted Start/Select + 5 diagonal speaker slits)
+    const cx = w * 0.5;
+    const cy = h * 0.58 + Math.sin(t * 0.95 + 1.3) * (live ? 2.2 : 1.0) * fx.floatAmp;
+    const bw = Math.min(w * 0.34, 118);
+    const bh = bw * 1.32;
+    const x = cx - bw / 2, y = cy - bh / 2;
+
+    // Subtle classic Miyoo shell (sharp top corners, softer rounded bottom corners)
+    const drawMiyooOutline = (ox = 0, oy = 0, dw = 0, dh = 0) => {
+      const lx = x + ox, ty = y + oy, ww = bw + dw, hh = bh + dh;
+      const rt = 6, rb = 14;
+      ctx.beginPath();
+      ctx.moveTo(lx + rt, ty);
+      ctx.lineTo(lx + ww - rt, ty);
+      ctx.arcTo(lx + ww, ty, lx + ww, ty + rt, rt);
+      ctx.lineTo(lx + ww, ty + hh - rb);
+      ctx.arcTo(lx + ww, ty + hh, lx + ww - rb, ty + hh, rb);
+      ctx.lineTo(lx + rb, ty + hh);
+      ctx.arcTo(lx, ty + hh, lx, ty + hh - rb, rb);
+      ctx.lineTo(lx, ty + rt);
+      ctx.arcTo(lx, ty, lx + rt, ty, rt);
+      ctx.closePath();
+    };
+
+    // Sculpted dark matte body + zero-cost soft shadow ellipse + 1px specular rim
+    ctx.save();
+    const msh = ctx.createRadialGradient(cx, y + bh + 6, bw * 0.08, cx, y + bh + 6, bw * 0.56);
+    msh.addColorStop(0, rgba([0, 0, 0], 0.46 + hov * 0.08));
+    msh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = msh;
+    ctx.beginPath();
+    ctx.ellipse(cx, y + bh + 6, bw * 0.5, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    drawMiyooOutline();
+    const bg = ctx.createLinearGradient(x, y, x, y + bh);
+    bg.addColorStop(0, rgba([34, 42, 52], 0.97));
+    bg.addColorStop(0.55, rgba([18, 24, 32], 0.98));
+    bg.addColorStop(1, rgba([9, 13, 19], 0.99));
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    drawMiyooOutline();
+    const rg = ctx.createLinearGradient(x, y, x, y + bh);
+    rg.addColorStop(0, rgba([255, 255, 255], 0.34 + hov * 0.14));
+    rg.addColorStop(0.35, 'rgba(255,255,255,0.1)');
+    rg.addColorStop(1, 'rgba(0,0,0,0.45)');
+    ctx.strokeStyle = rg;
+    ctx.lineWidth = 1.05 * Math.min(1.4, Math.max(0.75, fx.lineWidth));
+    ctx.stroke();
+    ctx.restore();
+
+    // Iconic Miyoo Mini Plus flush edge-to-edge glass screen occupying upper half!
+    const sw = bw - 6;
+    const sh = bh * 0.51;
+    const sx = cx - sw / 2, sy = y + 3;
+    matteScreenBg(ctx, sx, sy, sw, sh, 3, [106, 224, 186], [36, 108, 102], hov);
+
+    ctx.save();
+    rrect(ctx, sx, sy, sw, sh, 3);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    for (let ly = sy; ly < sy + sh; ly += 3) ctx.fillRect(sx, ly, sw, 1);
+
+    if (live) {
+      const colsN = 9, rowsN = 6;
+      const cw = (sw - 12) / colsN;
+      const ch = (sh - 12) / rowsN;
+      const stack = [2, 3, 2, 1, 3, 2, 2, 3, 1];
+      stack.forEach((ht, c) => {
+        for (let r = 0; r < ht; r++) {
+          ctx.fillStyle = rgba(r === ht - 1 ? [190, 255, 232] : cols.ui, 0.26 + (r / 4) * 0.35);
+          ctx.fillRect(sx + 6 + c * cw + 1, sy + sh - 6 - (r + 1) * ch + 1, cw - 2, ch - 2);
+        }
+      });
+      const dropY = ((t * 0.45) % 1) * (rowsN - 2);
+      const px = 2 + Math.floor(t * 0.45) % 5;
+      [[0, 0], [1, 0], [0, -1]].forEach(([dx, dy]) => {
+        ctx.fillStyle = rgba([255, 255, 255], 0.88);
+        ctx.fillRect(sx + 6 + (px + dx) * cw + 1, sy + 6 + (dropY + dy) * ch + 1, cw - 2, ch - 2);
+      });
+    } else {
+      ctx.fillStyle = rgba(cols.ui, 0.28);
+      ctx.fillRect(cx - 16, sy + sh * 0.42, 32, 12);
+    }
+    ctx.restore();
+
+    drawSheen(ctx, sx, sy, sw, sh, 3, t * 0.17 + 0.5, [255, 255, 255], 0.65 + hov * 0.4);
+
+    // Center Menu round dot button (Miyoo signature)
+    ctx.beginPath();
+    ctx.arc(cx, y + bh * 0.60, 3.0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(12, 16, 22, 0.96)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 0.65;
+    ctx.stroke();
+
+    // Left classic black cross D-pad
+    matteDpad(ctx, x + bw * 0.24, y + bh * 0.72, bw * 0.125);
+
+    // Right SNES colored 4-button diamond (X blue, A red, B yellow, Y green)
+    snesBtns(ctx, x + bw * 0.75, y + bh * 0.70, 9.6, 4.3);
+
+    // Tilted SELECT / START pill buttons in lower center
+    [cx - 10, cx + 6].forEach((px) => {
+      ctx.save();
+      ctx.translate(px, y + bh * 0.895);
+      ctx.rotate(-0.48);
+      rrect(ctx, -6, -1.9, 12, 3.8, 1.9);
+      ctx.fillStyle = 'rgba(14, 18, 24, 0.96)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 5 diagonal speaker slits at bottom-right corner (Miyoo signature!)
+    for (let i = 0; i < 5; i++) {
+      ctx.save();
+      ctx.translate(x + bw * 0.76 + i * 4.1, y + bh * 0.88 - i * 1.4);
+      ctx.rotate(-0.62);
+      ctx.fillStyle = 'rgba(0,0,0,0.62)';
+      ctx.fillRect(-1, -5.5, 1.9, 11);
+      ctx.restore();
+    }
+
+    drawDust(ctx, w, h, t, cols.ui, live ? 7 : 0, 3.7, 0.22 + hov * 0.12);
+  };
+
+  const renderSwitchMatte = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number, live: boolean) => {
+    const cx = w * 0.5;
+    const cy = h * 0.57 + Math.sin(t * 0.92 + 2.0) * (live ? 2.0 : 1.0) * fx.floatAmp;
+    const bodyW = Math.min(w * 0.72, 268);
+    const joyW = bodyW * 0.185;
+    const scrW = bodyW - joyW * 2 - 4;
+    const hgt = bodyW * 0.44;
+    const sy = cy - hgt / 2;
+    const tx = cx - scrW / 2;
+    const offset = live ? Math.max(0, Math.sin(t * 1.05)) * (5 + hov * 4) : 0;
+
+    // Subtle matte left Joy-Con (deep muted teal) + right Joy-Con (slate blue)
+    const drawJoy = (jx: number, jy: number, isLeft: boolean, tint: RGB) => {
+      ctx.save();
+      ctx.beginPath();
+      if (isLeft) {
+        ctx.moveTo(jx + joyW * 0.65, jy);
+        ctx.lineTo(jx + joyW, jy);
+        ctx.lineTo(jx + joyW, jy + hgt);
+        ctx.lineTo(jx + joyW * 0.65, jy + hgt);
+        ctx.arcTo(jx, jy + hgt, jx, jy + hgt * 0.5, joyW * 0.62);
+        ctx.arcTo(jx, jy, jx + joyW * 0.65, jy, joyW * 0.62);
+      } else {
+        ctx.moveTo(jx, jy);
+        ctx.lineTo(jx + joyW * 0.35, jy);
+        ctx.arcTo(jx + joyW, jy, jx + joyW, jy + hgt * 0.5, joyW * 0.62);
+        ctx.arcTo(jx + joyW, jy + hgt, jx + joyW * 0.35, jy + hgt, joyW * 0.62);
+        ctx.lineTo(jx, jy + hgt);
+      }
+      ctx.closePath();
+      const g = ctx.createLinearGradient(jx, jy, jx, jy + hgt);
+      g.addColorStop(0, rgba(mix([34, 42, 54], tint, 0.45), 0.96));
+      g.addColorStop(1, rgba(mix([10, 15, 22], tint, 0.25), 0.99));
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = rgba([255, 255, 255], 0.22 + hov * 0.12);
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    // Flush L/R shoulder bumpers hugging both Joy-Con tops
+    const drawBump = (bx: number, by: number, bw2: number) => {
+      rrect(ctx, bx, by - 1.2, bw2, 4.2, 2.0);
+      ctx.fillStyle = 'rgba(32, 40, 52, 0.94)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 0.55;
+      ctx.stroke();
+    };
+    drawBump(tx - joyW + 4, sy - offset, joyW * 0.66);
+    drawBump(tx + scrW + 8, sy + offset * 0.6, joyW * 0.66);
+
+    drawJoy(tx - joyW - 2, sy - offset, true, [44, 190, 186]);
+    drawJoy(tx + scrW + 2, sy + offset * 0.6, false, [78, 134, 212]);
+
+    // Clean, balanced Joy-Con controls (zero overlap, centered with generous padding)
+    const lcx = tx - joyW * 0.5 - 2, ly = sy - offset;
+    matteStick(ctx, lcx, ly + hgt * 0.31, joyW * 0.255, hov);
+    matteBtns(ctx, lcx, ly + hgt * 0.67, 5.0, 1.85);
+
+    const rcx = tx + scrW + joyW * 0.5 + 2, ry = sy + offset * 0.6;
+    matteBtns(ctx, rcx, ry + hgt * 0.31, 5.0, 1.85, [120, 192, 255]);
+    matteStick(ctx, rcx, ry + hgt * 0.67, joyW * 0.255, hov);
+
+    // Center OLED tablet
+    matteShell(ctx, tx, sy, scrW, hgt, 5, undefined, hov);
+    const sx = tx + 4, isy = sy + 4, sw = scrW - 8, sh = hgt - 8;
+    matteScreenBg(ctx, sx, isy, sw, sh, 3.5, [68, 206, 214], [96, 152, 228], hov);
+
+    ctx.save();
+    rrect(ctx, sx, isy, sw, sh, 3.5);
+    ctx.clip();
+    if (live) {
+      // Crisp Switch HOME menu tiles (NO wave!)
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillRect(sx + sw - 13, isy + 4.5, 7, 3);
+      const tileS = sw * 0.255, tGap = 4.5;
+      const focus = (Math.sin(t * 0.95) * 0.5 + 0.5) * 2;
+      const tints: RGB[] = [[76, 216, 204], [116, 178, 255], [240, 204, 134]];
+      for (let i = 0; i < 3; i++) {
+        const act = Math.max(0, 1 - Math.abs(i - focus));
+        const bx = cx + (i - 1) * (tileS + tGap) - tileS / 2;
+        const by = cy - tileS * 0.52 - act * 1.5;
+        rrect(ctx, bx, by, tileS, tileS, 3);
+        ctx.fillStyle = rgba(tints[i], 0.24 + act * 0.44);
+        ctx.fill();
+        if (act > 0.35) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+          ctx.lineWidth = 1.05;
+          ctx.stroke();
+        }
+      }
+      // Circular quick-menu icons
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.arc(cx + i * 10, sy + hgt - 11, 2.1, 0, Math.PI * 2);
+        ctx.fillStyle = rgba([255, 255, 255], i === 0 ? 0.65 : 0.22);
+        ctx.fill();
+      }
+    } else {
+      rrect(ctx, cx - 18, cy - 11, 36, 22, 4);
+      ctx.fillStyle = rgba([100, 220, 220], 0.2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    drawSheen(ctx, sx, isy, sw, sh, 3.5, t * 0.22 + 0.6, [255, 255, 255], 0.72 + hov * 0.35);
+    rrect(ctx, sx, isy, sw, sh, 3.5);
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+    drawDust(ctx, w, h, t, cols.ui, live ? 7 : 0, 4.9, 0.22 + hov * 0.12);
+  };
+
+  const renderVitaMatte = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number, live: boolean) => {
+    const cx = w * 0.5;
+    const cy = h * 0.57 + Math.sin(t * 0.95 + 2.8) * (live ? 2.2 : 1.0) * fx.floatAmp;
+    const bw = Math.min(w * 0.70, 262);
+    const bh = bw * 0.45;
+    const x = cx - bw / 2, y = cy - bh / 2;
+    const sw = bw * 0.55, sh = bh * 0.76;
+    const sx = cx - sw / 2, sy = cy - sh / 2;
+
+    // Flush translucent L/R shoulder bumpers
+    [x + bw * 0.14, x + bw * 0.73].forEach((bx) => {
+      rrect(ctx, bx, y - 1.2, bw * 0.13, 4.2, 2.0);
+      ctx.fillStyle = 'rgba(42, 58, 86, 0.9)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(180,215,255,0.22)';
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    });
+
+    // Glossy piano-black Sony handheld aesthetic
+    matteShell(ctx, x, y, bw, bh, bh * 0.49, [84, 128, 220], hov);
+    matteScreenBg(ctx, sx, sy, sw, sh, 5.5, [110, 178, 255], cols.ui, hov);
+
+    // THE ONE signature Sony XMB silky ribbon wave inside Vita/PSP OLED!
+    ctx.save();
+    rrect(ctx, sx, sy, sw, sh, 5.5);
+    ctx.clip();
+    drawRibbonInRect(ctx, sx + 1, sw - 2, cy + 4, live ? 7.2 : 5.0, 2.6, t * 1.15, cols.ui, 0.78, 1.15);
+    drawRibbonInRect(ctx, sx + 1, sw - 2, cy - 2, live ? 5.2 : 3.6, 2.1, -t * 0.9 + 0.8, [138, 198, 255], 0.56, 0.9);
+    if (live) {
+      for (let i = -2; i <= 2; i++) {
+        const active = i === Math.round(Math.sin(t * 0.75) * 1.2);
+        ctx.beginPath();
+        ctx.arc(cx + i * 13, cy - 10, active ? 2.8 : 1.4, 0, Math.PI * 2);
+        ctx.fillStyle = rgba([255, 255, 255], active ? 0.94 : 0.3);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    drawSheen(ctx, sx, sy, sw, sh, 5.5, t * 0.2 + 0.15, [255, 255, 255], 0.78 + hov * 0.42);
+    rrect(ctx, sx, sy, sw, sh, 5.5);
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = 0.75;
+    ctx.stroke();
+
+    // Clean, balanced PS Vita controls (zero overlap, matching RP6 & Deck visual density)
+    matteDpad(ctx, x + bw * 0.125, cy - bh * 0.20, bh * 0.105);
+    matteStick(ctx, x + bw * 0.125, cy + bh * 0.17, bh * 0.105, hov);
+
+    // Subtle PlayStation face buttons (△ ○ × □ satin color rims)
+    const psSpec: Array<[number, number, RGB]> = [
+      [0, -5.2, [96, 188, 152]],   // △ teal-green
+      [5.2, 0,  [214, 118, 146]],  // ○ rose
+      [0, 5.2,  [104, 158, 232]],  // × blue
+      [-5.2, 0, [186, 134, 212]]   // □ violet
+    ];
+    const pbx = x + bw * 0.875, pby = cy - bh * 0.20;
+    psSpec.forEach(([dx, dy, c]) => {
+      ctx.beginPath();
+      ctx.arc(pbx + dx, pby + dy, 2.35, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(mix([20, 26, 36], c, 0.34), 0.96);
+      ctx.fill();
+      ctx.strokeStyle = rgba(c, 0.75);
+      ctx.lineWidth = 0.72;
+      ctx.stroke();
+    });
+    matteStick(ctx, x + bw * 0.875, cy + bh * 0.17, bh * 0.105, hov);
+    drawDust(ctx, w, h, t, cols.w2, live ? 9 : 0, 6.2, 0.26 + hov * 0.14);
+  };
+
+  const render3dsMatte = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number, live: boolean) => {
+    const cx = w * 0.5;
+    const cy = h * 0.58 + Math.sin(t * 0.94 + 0.9) * (live ? 2.0 : 1.0) * fx.floatAmp;
+    const bw = Math.min(w * 0.42, 136);
+    const topH = bw * 0.56, botH = bw * 0.52, hingeH = 6.5;
+    const topY = cy - (topH + hingeH + botH) / 2;
+    const botY = topY + topH + hingeH;
+    const x = cx - bw / 2;
+
+    // Upper sculpted clamshell lid
+    matteShell(ctx, x, topY, bw, topH, 10, [82, 150, 156], hov);
+    const usw = bw * 0.74, ush = topH * 0.74;
+    const usx = cx - usw / 2, usy = topY + (topH - ush) / 2;
+    matteScreenBg(ctx, usx, usy, usw, ush, 4.5, cols.ui, [116, 178, 255], hov);
+
+    // Upper 3D screen: soft depth bokeh gradient (NO wave!)
+    ctx.save();
+    rrect(ctx, usx, usy, usw, ush, 4.5);
+    ctx.clip();
+    const ox = live ? Math.sin(t * 0.85) * 8 : 0;
+    drawAmbient(ctx, cx - 14 + ox, usy + ush * 0.45, 24, cols.ui, 0.48);
+    drawAmbient(ctx, cx + 16 - ox * 0.7, usy + ush * 0.62, 20, [130, 185, 255], 0.42);
+    // Subtle floating horizon pill
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(usx + 6, usy + 5, 13, 1.8);
+    ctx.restore();
+    drawSheen(ctx, usx, usy, usw, ush, 4.5, t * 0.22 + 0.4, [255, 255, 255], 0.72 + hov * 0.35);
+
+    // Clean left/right 3-dot speaker clusters on upper lid
+    [-1, 1].forEach((side) => {
+      const sxp = cx + side * (bw * 0.435);
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.arc(sxp, topY + topH * 0.5 + i * 4.5, 1.0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.62)';
+        ctx.fill();
+      }
+    });
+
+    // Hinge + subtle emerald LED
+    rrect(ctx, x + 2, topY + topH + 1, bw - 4, hingeH - 2, 2);
+    ctx.fillStyle = 'rgba(10, 14, 20, 0.96)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x + bw - 9, topY + topH + hingeH / 2, 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = rgba(cols.ui, live ? 0.55 + 0.45 * Math.sin(t * 2.4) : 0.7);
+    ctx.fill();
+
+    // Lower sculpted shell
+    matteShell(ctx, x, botY, bw, botH, 10, [70, 118, 140], hov);
+    const lsw = bw * 0.48, lsh = botH * 0.72;
+    const lsx = cx - lsw / 2, lsy = botY + (botH - lsh) / 2 - 2;
+    matteScreenBg(ctx, lsx, lsy, lsw, lsh, 3.5, [104, 202, 200], [72, 128, 188], hov);
+
+    // Lower touch screen 3x2 HOME icons + subtle tap ripple
+    ctx.save();
+    rrect(ctx, lsx, lsy, lsw, lsh, 3.5);
+    ctx.clip();
+    const gw = (lsw - 12) / 3, gh = (lsh - 10) / 2;
+    const hiIdx = live ? Math.floor((t * 0.85) % 6) : 1;
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        const idx = r * 3 + c;
+        const tx = lsx + 4 + c * (gw + 2), ty = lsy + 4 + r * (gh + 2);
+        rrect(ctx, tx, ty, gw, gh, 2);
+        ctx.fillStyle = rgba(idx === hiIdx ? cols.ui : [255, 255, 255], idx === hiIdx ? 0.62 : 0.12);
+        ctx.fill();
+      }
+    }
+    if (live) {
+      const rip = (t * 0.85) % 1;
+      const hx = lsx + 4 + (hiIdx % 3) * (gw + 2) + gw / 2;
+      const hy = lsy + 4 + Math.floor(hiIdx / 3) * (gh + 2) + gh / 2;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 2 + rip * 8, 0, Math.PI * 2);
+      ctx.strokeStyle = rgba([255, 255, 255], (1 - rip) * 0.55);
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    matteStick(ctx, x + bw * 0.13, botY + botH * 0.31, 7.6, hov);
+    matteDpad(ctx, x + bw * 0.13, botY + botH * 0.69, 5.4);
+    // Clean New 3DS colored ABXY buttons (well-spaced, zero crowding)
+    snesBtns(ctx, x + bw * 0.87, botY + botH * 0.44, 5.6, 2.35);
+    // HOME bar pill beneath lower touch screen
+    rrect(ctx, cx - 6, botY + botH - 6.8, 12, 2.2, 1.1);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fill();
+    drawDust(ctx, w, h, t, cols.ui, live ? 6 : 0, 5.4, 0.22 + hov * 0.12);
+  };
+
+  const WIRE_RENDERERS: Record<string, (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number) => void> = {
+    x86: renderX86,
+    android: renderAndroid,
+    linux: renderLinux,
+    switch: renderSwitch,
+    vita: renderVita,
+    n3ds: render3ds,
+    remote: renderRemote
+  };
+
+  const MATTE_RENDERERS: Record<string, (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number, live: boolean) => void> = {
+    x86: renderX86Matte,
+    android: renderAndroidMatte,
+    linux: renderLinuxMatte,
+    switch: renderSwitchMatte,
+    vita: renderVitaMatte,
+    n3ds: render3dsMatte
+  };
+
+  const getRenderer = (scene: string) => {
+    if (scene === 'remote' || fx.style === 'wireframe') return WIRE_RENDERERS[scene];
+    const mr = MATTE_RENDERERS[scene];
+    if (!mr) return WIRE_RENDERERS[scene];
+    const live = fx.style === 'os-live';
+    return (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, hov: number) => mr(ctx, w, h, t, hov, live);
+  };
+
+  // Boot all canvas instances once (safe on Astro hydration/view changes)
+  const initSlotCanvases = () => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const nodes = Array.from(document.querySelectorAll<HTMLCanvasElement>('.slot-canvas[data-scene]'));
+    if (!nodes.length) return;
+
+    interface Instance {
+      canvas: HTMLCanvasElement;
+      ctx: CanvasRenderingContext2D;
+      scene: string;
+      w: number;
+      h: number;
+      visible: boolean;
+      hover: number;
+      hoverTarget: number;
+    }
+
+    const instances: Instance[] = [];
+    const resize = (inst: Instance) => {
+      const rect = inst.canvas.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      inst.w = rect.width;
+      inst.h = rect.height;
+      inst.canvas.width = Math.round(rect.width * dpr);
+      inst.canvas.height = Math.round(rect.height * dpr);
+      inst.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const io = 'IntersectionObserver' in window
+      ? new IntersectionObserver((entries) => {
+          entries.forEach((e) => {
+            const inst = instances.find((x) => x.canvas === e.target);
+            if (inst) inst.visible = e.isIntersecting;
+          });
+        }, { threshold: 0.05 })
+      : null;
+
+    const ro = 'ResizeObserver' in window
+      ? new ResizeObserver((entries) => {
+          entries.forEach((e) => {
+            const inst = instances.find((x) => x.canvas === e.target);
+            if (inst) resize(inst);
+          });
+        })
+      : null;
+
+    nodes.forEach((canvas) => {
+      if (canvas.dataset.booted === '1') return;
+      const scene = canvas.dataset.scene || '';
+      const ctx = canvas.getContext('2d');
+      if (!WIRE_RENDERERS[scene] || !ctx) return;
+      canvas.dataset.booted = '1';
+
+      const inst: Instance = { canvas, ctx, scene, w: 0, h: 0, visible: true, hover: 0, hoverTarget: 0 };
+      resize(inst);
+      instances.push(inst);
+
+      const host = canvas.closest('.console-slot, .sp-frame');
+      if (host) {
+        host.addEventListener('pointerenter', () => { inst.hoverTarget = 1; });
+        host.addEventListener('pointerleave', () => { inst.hoverTarget = 0; });
+      }
+      if (io) io.observe(canvas);
+      if (ro) ro.observe(canvas);
+    });
+
+    const drawOne = (inst: Instance, tVal: number) => {
+      const ctx = inst.ctx;
+      const rfn = getRenderer(inst.scene);
+      if (!rfn) return;
+      ctx.clearRect(0, 0, inst.w, inst.h);
+      inst.canvas.style.opacity = String(fx.opacity);
+      ctx.save();
+      const pivotX = inst.w * 0.5;
+      const pivotY = inst.h * 0.58;
+      ctx.translate(pivotX, pivotY + fx.offsetY);
+      ctx.scale(fx.scale, fx.scale);
+      ctx.translate(-pivotX, -pivotY);
+      rfn(ctx, inst.w, inst.h, tVal, inst.hover);
+      ctx.restore();
+    };
+
+    let simTime = 1.2;
+    let lastNow = performance.now();
+    redrawStatic = () => {
+      for (const inst of instances) {
+        if (inst.w < 2 || inst.h < 2) continue;
+        drawOne(inst, simTime);
+      }
+    };
+
+    if (!instances.length) return;
+    if (reduced) {
+      redrawStatic();
+      return;
+    }
+
+    let lastDraw = performance.now();
+    const tick = (now: number) => {
+      const anyHovered = instances.some((x) => x.hoverTarget > 0 || x.hover > 0.02);
+      const minGap = anyHovered ? 16 : 33; // 60fps on hover, smooth 30fps when idle
+      const elapsed = now - lastDraw;
+      if (elapsed >= minGap) {
+        lastDraw = now;
+        simTime += Math.min(0.08, Math.max(0, elapsed / 1000)) * fx.speed;
+        for (const inst of instances) {
+          if (!inst.visible || inst.w < 2 || inst.h < 2) continue;
+          inst.hover += (inst.hoverTarget - inst.hover) * 0.14;
+          drawOne(inst, simTime);
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+
+  initSlotCanvases();
+</script>

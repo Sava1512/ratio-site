@@ -1,0 +1,32 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const articles = (await getCollection('knowledge')).sort((a, b) => b.data.date.localeCompare(a.data.date));
+---
+<BaseLayout
+  title="База знаний — технические статьи и инструкции"
+  description="Инженерные заметки и практические инструкции RATIO по Steam Deck, NVMe-накопителям, Dual-boot и портативным консолям."
+>
+  <section class="page-shell">
+    <div class="wrap">
+      <span class="page-kicker">/KNOWLEDGE/ · ТЕХНИЧЕСКИЕ МАТЕРИАЛЫ</span>
+      <h1 class="page-h1">База знаний</h1>
+      <p class="page-lead">
+        Короткие практические заметки без воды — чтобы владельцы консолей понимали устройство техники и критерии выбора.
+      </p>
+      <div class="rule-list">
+        {articles.map((a) => (
+          <a href={`/knowledge/${a.id}/`} class="rule-item">
+            <div>
+              <div class="mono cobalt" style="font-size:11px;margin-bottom:4px;">{a.data.code} · {a.data.category}</div>
+              <h3>{a.data.title}</h3>
+              <p>{a.data.description}</p>
+            </div>
+            <span class="mono muted" style="font-size:11px;">{a.data.readTime} ↗</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../data/catalog';
+const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравствуйте! Пишу с сайта RATIO. Опишу устройство и задачу:')}`;
+---
+<BaseLayout
+  title="Контакты, доставка и порядок передачи техники"
+  description="Связь с мастером RATIO в Telegram и на Авито, очный приём в Санкт-Петербурге и дистанционная работа по всей России."
+>
+  <section class="page-shell">
+    <div class="wrap">
+      <span class="page-kicker">/CONTACTS/ · СВЯЗЬ</span>
+      <h1 class="page-h1">Контакты</h1>
+      <p class="page-lead">
+        Быстрее всего обсудить задачу в Telegram — сразу напишите модель, ревизию и симптомы.
+      </p>
+
+      <div class="three-col" style="margin-bottom:36px;">
+        <div class="block-rule">
+          <h3>ПРЯМАЯ СВЯЗЬ</h3>
+          <div class="mono" style="margin-bottom:8px;">Telegram: {siteConfig.telegramHandle}</div>
+          {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="text-link cobalt">Профиль Авито ↗</a>}
+        </div>
+        <div class="block-rule">
+          <h3>ГЕОГРАФИЯ</h3>
+          <div>Очно: {siteConfig.city}</div>
+          <div class="muted" style="font-size:13px;margin-top:4px;">Удалённо (ПО): вся Россия</div>
+        </div>
+        <div class="block-rule">
+          <h3>СТАТУС ПРИЁМА</h3>
+          <div class={siteConfig.intakePaused ? 'oxide mono' : 'cobalt mono'}>
+            {siteConfig.intakePaused ? '■ Очный приём на паузе' : '■ Приём заказов открыт'}
+          </div>
+        </div>
+      </div>
+
+      <div class="block-rule prose">
+        <h3>ПОРЯДОК ПЕРЕДАЧИ ТЕХНИКИ</h3>
+        <ol style="padding-left:18px;margin:0;line-height:1.8;">
+          <li>Пишете в Telegram модель, ревизию и задачу.</li>
+          <li>Предварительно оцениваем срок, стоимость работы и необходимость запчастей.</li>
+          <li>Передача очно в Санкт-Петербурге, доставка по согласованию или онлайн-сессия для программных задач.</li>
+          <li>Диагностика, фотофиксация ключевых этапов, проверка и выдача.</li>
+        </ol>
+      </div>
+
+      <div class="btn-row" style="margin-top:32px;">
+        <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="btn btn-solid">Написать в Telegram ↗</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

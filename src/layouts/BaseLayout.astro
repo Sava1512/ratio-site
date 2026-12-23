@@ -1,0 +1,232 @@
+---
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/unbounded/wght.css';
+import '@fontsource/ibm-plex-mono/cyrillic-400.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/cyrillic-500.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
+import '../styles/global.css';
+import '../styles/ps3-glass.css';
+import PlasmaBg from '../components/PlasmaBg.astro';
+import ThemeSwitcher from '../components/ThemeSwitcher.astro';
+import WaveTuner from '../components/WaveTuner.astro';
+import TextFxLab from '../components/TextFxLab.astro';
+import ColorLab from '../components/ColorLab.astro';
+import CardsLab from '../components/CardsLab.astro';
+import { siteConfig } from '../data/catalog';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  schema?: Record<string, unknown>;
+}
+
+// Single switch: set false before final production upload to Yandex Object Storage
+const SHOW_DESIGN_LABS = false;
+
+const { title, description, canonicalPath = Astro.url.pathname, schema } = Astro.props;
+const canonicalUrl = new URL(canonicalPath, Astro.site).toString();
+const fullTitle = title.includes(siteConfig.brand) ? title : `${title} — ${siteConfig.brand}`;
+const path = Astro.url.pathname;
+
+const defaultSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'LocalBusiness',
+  name: siteConfig.brand,
+  description: siteConfig.tagline,
+  areaServed: [
+    { '@type': 'City', name: siteConfig.city },
+    { '@type': 'Country', name: 'Россия' }
+  ],
+  url: Astro.site?.toString(),
+  sameAs: siteConfig.avitoUrl ? [siteConfig.avitoUrl] : []
+};
+const ldJson = schema ?? defaultSchema;
+const quickTg = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравствуйте! Пишу с сайта RATIO. Подскажите по ремонту / настройке консоли.')}`;
+---
+<!DOCTYPE html>
+<html lang="ru" data-palette="emerald">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonicalUrl} />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonicalUrl} />
+  <script type="application/ld+json" set:html={JSON.stringify(ldJson)} />
+  <script is:inline>
+    // Pre-paint palette restore + JS reveal hook (no flash!)
+    try {
+      const p = localStorage.getItem('ratio_ps3_palette') || 'emerald';
+      document.documentElement.dataset.palette = p;
+    } catch {}
+    document.documentElement.classList.add('js-ready');
+  </script>
+</head>
+<body class={siteConfig.intakePaused ? 'is-paused' : ''}>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+  <PlasmaBg />
+
+  {siteConfig.intakePaused && (
+    <div class="pause-banner" role="status">
+      {siteConfig.intakePauseMessage}
+    </div>
+  )}
+
+  <header class="site-head">
+    <div class="head-pill">
+      <a href="/" class="brand-link" aria-label="RATIO — на главную">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 7h10l-3 4H4l1-4Z" fill="#FFFFFF"/>
+          <path d="M9 13h10l-1 4H8l1-4Z" class="accent-fill"/>
+        </svg>
+        <span>{siteConfig.brand}</span>
+        <span class="live-dot" aria-hidden="true"></span>
+      </a>
+
+      <nav class="head-nav" aria-label="Основная навигация">
+        <a href="/services/" class={path.startsWith('/services/') ? 'active' : ''}>Услуги</a>
+        <a href="/devices/" class={path.startsWith('/devices/') ? 'active' : ''}>Устройства</a>
+        <a href="/#pricing">Цены</a>
+        <a href="/remote/" class={path.startsWith('/remote/') ? 'active' : ''}>Удалённо</a>
+        <a href="/journal/" class={path.startsWith('/journal/') ? 'active' : ''}>Журнал</a>
+        <a href="/about/" class={path.startsWith('/about/') ? 'active' : ''}>О нас</a>
+      </nav>
+
+      <div class="head-right">
+        <a href={quickTg} target="_blank" rel="noopener noreferrer" class="pill-lime pill-head-cta">
+          Связаться с нами
+        </a>
+        <details class="mob-menu">
+          <summary>Меню</summary>
+          <div class="mob-panel">
+            <a href="/services/">Услуги</a>
+            <a href="/devices/">Устройства</a>
+            <a href="/#pricing">Цены</a>
+            <a href="/remote/">Удалённо по РФ</a>
+            <a href="/journal/">Журнал</a>
+            <a href="/knowledge/">База знаний</a>
+            <a href="/about/">О нас</a>
+            <a href="/contacts/">Контакты</a>
+            <a href={quickTg} target="_blank" rel="noopener noreferrer" style="color:var(--lime);font-weight:600;">Связаться с нами ↗</a>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <slot />
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <a href="/" class="brand-link">
+            <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 7h10l-3 4H4l1-4Z" fill="#FFFFFF"/>
+              <path d="M9 13h10l-1 4H8l1-4Z" class="accent-fill"/>
+            </svg>
+            <span>{siteConfig.brand}</span>
+          </a>
+          <p class="foot-desc">
+            Независимая инженерная мастерская по ремонту, программной настройке и модернизации портативных игровых систем.
+            {siteConfig.city} и вся Россия.
+          </p>
+        </div>
+
+        <div class="foot-col">
+          <h4>Навигация</h4>
+          <a href="/">Главная</a>
+          <a href="/devices/">Устройства</a>
+          <a href="/services/">Услуги и цены</a>
+          <a href="/remote/">Дистанционно</a>
+          <a href="/journal/">Журнал мастерской</a>
+          <a href="/knowledge/">База знаний</a>
+          <a href="/about/">О нас</a>
+        </div>
+
+        <div class="foot-col">
+          <h4>Связь</h4>
+          <a href={quickTg} target="_blank" rel="noopener noreferrer">Telegram ↗</a>
+          {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer">Авито ↗</a>}
+          <a href="/reviews/">Отзывы</a>
+          <a href="/contacts/">Контакты и доставка</a>
+        </div>
+      </div>
+
+      <div class="foot-bot">
+        <span>© 2026 — {siteConfig.brand} · {siteConfig.city}</span>
+        <span>Запчасти и расходники учитываются отдельно</span>
+      </div>
+    </div>
+  </footer>
+
+  <ThemeSwitcher />
+  {SHOW_DESIGN_LABS && (
+    <div class="lab-dock" id="lab-dock">
+      <WaveTuner />
+      <TextFxLab />
+      <ColorLab />
+      <CardsLab />
+    </div>
+  )}
+
+  <script>
+    // rAF-throttled cursor spotlight tracking on glass cards (zero jank)
+    let spotRaf = 0, spotEv: PointerEvent | null = null;
+    document.addEventListener('pointermove', (e) => {
+      spotEv = e as PointerEvent;
+      if (!spotRaf) {
+        spotRaf = requestAnimationFrame(() => {
+          spotRaf = 0;
+          if (!spotEv) return;
+          const card = (spotEv.target as HTMLElement | null)?.closest('.spotlight-surface') as HTMLElement | null;
+          if (!card) return;
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${spotEv.clientX - r.left}px`);
+          card.style.setProperty('--my', `${spotEv.clientY - r.top}px`);
+        });
+      }
+    }, { passive: true });
+
+    // Smooth scroll-reveal via IntersectionObserver
+    const targets = document.querySelectorAll('[data-reveal]');
+    if ('IntersectionObserver' in window && targets.length) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add('is-in');
+            io.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+      targets.forEach((t) => io.observe(t));
+    } else {
+      targets.forEach((t) => t.classList.add('is-in'));
+    }
+
+    // Lightweight scroll progress beam (rAF-throttled)
+    const bar = document.getElementById('scroll-progress');
+    if (bar) {
+      let ticking = false;
+      const updateBar = () => {
+        const maxS = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+        bar.style.transform = `scaleX(${Math.min(1, Math.max(0, window.scrollY / maxS))})`;
+        ticking = false;
+      };
+      window.addEventListener('scroll', () => {
+        if (!ticking) { ticking = true; requestAnimationFrame(updateBar); }
+      }, { passive: true });
+      updateBar();
+    }
+  </script>
+</body>
+</html>

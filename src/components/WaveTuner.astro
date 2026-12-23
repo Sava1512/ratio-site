@@ -1,0 +1,172 @@
+---
+const sliders = [
+  { key: 'amp', label: 'Амплитуда', min: 0.02, max: 0.102, step: 0.002 },
+  { key: 'freq', label: 'Частота', min: 0.8, max: 5.0, step: 0.05 },
+  { key: 'speed', label: 'Скорость', min: 0.0, max: 1.5, step: 0.02 },
+  { key: 'sharp', label: 'Острота гребня', min: 18, max: 110, step: 1 },
+  { key: 'offsetY', label: 'Высота (Y)', min: 0.15, max: 0.85, step: 0.01 },
+  { key: 'spread', label: 'Разлёт лент', min: 0.01, max: 0.14, step: 0.005 },
+  { key: 'sheet', label: 'Плотность шёлка', min: 0.0, max: 0.55, step: 0.01 },
+  { key: 'halo', label: 'Ореол (Halo)', min: 0.0, max: 0.85, step: 0.01 },
+  { key: 'intensity', label: 'Яркость', min: 0.2, max: 1.8, step: 0.02 },
+  { key: 'parallax', label: 'Параллакс мыши', min: 0.0, max: 0.25, step: 0.005 },
+  { key: 'dust', label: 'Пылинки', min: 0, max: 100, step: 2 },
+  { key: 'veil', label: 'Виньетка текста', min: 0.0, max: 0.9, step: 0.02 }
+];
+---
+<div class="wave-lab" id="wave-lab">
+  <button type="button" class="wl-toggle" id="wl-toggle" aria-expanded="false" aria-controls="wl-panel">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M2 12c3-6 7-6 10 0s7 6 10 0" stroke-linecap="round"/>
+    </svg>
+    <span>Линии</span>
+  </button>
+
+  <div class="wl-panel" id="wl-panel" hidden>
+    <div class="wl-head">
+      <span class="mono wl-title">XMB WAVE LAB</span>
+      <button type="button" class="wl-close" id="wl-close" aria-label="Свернуть">×</button>
+    </div>
+
+    <div class="wl-presets" role="group" aria-label="Пресеты">
+      <button type="button" class="wl-preset" data-preset="classic">Classic</button>
+      <button type="button" class="wl-preset" data-preset="silk">Silk</button>
+      <button type="button" class="wl-preset" data-preset="prism">Sharp</button>
+      <button type="button" class="wl-preset" data-preset="storm">Storm</button>
+      <button type="button" class="wl-preset" data-preset="horizon">Minimal</button>
+    </div>
+
+    <div class="wl-sliders">
+      {sliders.map((s) => (
+        <label class="wl-row">
+          <span class="wl-row-top">
+            <span>{s.label}</span>
+            <span class="mono wl-val" data-val={s.key}>—</span>
+          </span>
+          <input
+            type="range"
+            class="wl-range"
+            data-key={s.key}
+            min={s.min}
+            max={s.max}
+            step={s.step}
+          />
+        </label>
+      ))}
+    </div>
+
+    <div class="wl-actions">
+      <button type="button" class="wl-btn" id="wl-random">Случайный</button>
+      <button type="button" class="wl-btn" id="wl-reset">Сброс</button>
+      <button type="button" class="wl-btn wl-btn-primary" id="wl-copy">Скопировать JSON</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CFG_KEY = 'ratio_ps3_wave_cfg';
+  const PRESETS: Record<string, Record<string, number>> = {
+    classic: { amp: 0.088, freq: 4.2,  speed: 0.34, sharp: 88,  offsetY: 0.46, spread: 0.065, sheet: 0.12, halo: 0.20, intensity: 0.85, parallax: 0.05, dust: 72, veil: 0.00 },
+    silk:    { amp: 0.076, freq: 3.6,  speed: 0.22, sharp: 76,  offsetY: 0.46, spread: 0.075, sheet: 0.22, halo: 0.30, intensity: 0.72, parallax: 0.05, dust: 58, veil: 0.00 },
+    prism:   { amp: 0.096, freq: 4.6,  speed: 0.44, sharp: 108, offsetY: 0.46, spread: 0.045, sheet: 0.04, halo: 0.16, intensity: 1.05, parallax: 0.05, dust: 84, veil: 0.00 },
+    storm:   { amp: 0.102, freq: 5.0,  speed: 0.60, sharp: 82,  offsetY: 0.46, spread: 0.115, sheet: 0.18, halo: 0.28, intensity: 1.08, parallax: 0.05, dust: 98, veil: 0.00 },
+    horizon: { amp: 0.070, freq: 3.5,  speed: 0.20, sharp: 94,  offsetY: 0.46, spread: 0.025, sheet: 0.08, halo: 0.14, intensity: 0.65, parallax: 0.05, dust: 52, veil: 0.00 }
+  };
+
+  const toggle = document.getElementById('wl-toggle') as HTMLButtonElement | null;
+  const panel = document.getElementById('wl-panel') as HTMLElement | null;
+  const closeBtn = document.getElementById('wl-close') as HTMLButtonElement | null;
+  const copyBtn = document.getElementById('wl-copy') as HTMLButtonElement | null;
+  const resetBtn = document.getElementById('wl-reset') as HTMLButtonElement | null;
+  const randomBtn = document.getElementById('wl-random') as HTMLButtonElement | null;
+  const inputs = Array.from(document.querySelectorAll('.wl-range')) as HTMLInputElement[];
+
+  const getCfg = (): Record<string, number> => ({
+    ...PRESETS.classic,
+    ...((window as any).__RATIO_WAVE_CFG__ || {})
+  });
+
+  const fmt = (k: string, v: number) => {
+    if (k === 'sharp' || k === 'dust') return String(Math.round(v));
+    if (k === 'amp' || k === 'spread' || k === 'parallax') return v.toFixed(3);
+    return v.toFixed(2);
+  };
+
+  const pushCfg = (next: Record<string, number>) => {
+    inputs.forEach((inp) => {
+      const k = inp.dataset.key || '';
+      if (k in next) {
+        inp.value = String(next[k]);
+        const lbl = document.querySelector(`[data-val="${k}"]`);
+        if (lbl) lbl.textContent = fmt(k, Number(next[k]));
+      }
+    });
+    window.dispatchEvent(new CustomEvent('ratio:wave-cfg', { detail: next }));
+  };
+
+  // Sync UI on load
+  pushCfg(getCfg());
+
+  const setOpen = (open: boolean) => {
+    if (!panel || !toggle) return;
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+  toggle?.addEventListener('click', () => setOpen(Boolean(panel?.hidden)));
+  closeBtn?.addEventListener('click', () => setOpen(false));
+
+  inputs.forEach((inp) => {
+    inp.addEventListener('input', () => {
+      const k = inp.dataset.key || '';
+      const v = Number(inp.value);
+      const next = { ...getCfg(), [k]: v };
+      pushCfg(next);
+    });
+  });
+
+  document.querySelectorAll('.wl-preset').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = (btn as HTMLElement).dataset.preset || 'classic';
+      if (PRESETS[id]) pushCfg({ ...PRESETS[id] });
+    });
+  });
+
+  resetBtn?.addEventListener('click', () => pushCfg({ ...((window as any).__RATIO_WAVE_DEFAULT__ || PRESETS.classic) }));
+
+  randomBtn?.addEventListener('click', () => {
+    const gen = (window as any).__RATIO_WAVE_RANDOM__;
+    if (typeof gen === 'function') {
+      pushCfg(gen());
+      return;
+    }
+    const r = (a: number, b: number, d = 2) => Number((a + Math.random() * (b - a)).toFixed(d));
+    pushCfg({
+      amp: r(0.07, 0.102, 3),
+      freq: r(3.5, 5.0, 2),
+      speed: r(0.20, 0.60, 2),
+      sharp: Math.round(r(75, 110, 0)),
+      offsetY: 0.46,
+      spread: r(0.01, 0.12, 3),
+      sheet: r(0.0, 0.22, 2),
+      halo: r(0.0, 0.30, 2),
+      intensity: r(0.35, 1.10, 2),
+      parallax: 0.05,
+      dust: Math.round(r(50, 100, 0)),
+      veil: 0.00
+    });
+  });
+
+  copyBtn?.addEventListener('click', async () => {
+    const json = JSON.stringify(getCfg(), null, 2);
+    try {
+      await navigator.clipboard.writeText(json);
+      copyBtn.textContent = 'Скопировано ✓';
+    } catch {
+      copyBtn.textContent = 'Не удалось скопировать';
+    }
+    setTimeout(() => { if (copyBtn) copyBtn.textContent = 'Скопировать JSON'; }, 1400);
+  });
+
+  // Auto-open if ?tuner=1
+  if (new URLSearchParams(location.search).get('tuner') === '1') setOpen(true);
+</script>

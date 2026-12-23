@@ -1,0 +1,204 @@
+---
+const modes = [
+  { id: 'silk',  label: 'Silk Fade',     desc: 'Плавный кроссфейд всего слова' },
+  { id: 'focus', label: 'Camera Focus',  desc: 'Фокус слева направо' },
+  { id: 'glass', label: 'Liquid Slide',  desc: 'Мягкий сдвиг из-под стекла' },
+  { id: 'zoom',  label: 'Depth Breath',  desc: 'Выплывание из глубины' },
+  { id: 'prism', label: 'Light Sweep',   desc: 'Световой блик по слову' },
+  { id: 'wave',  label: 'XMB Wave',      desc: 'Волна букв в духе PS3' },
+  { id: 'track', label: 'Letter Track',  desc: 'Кинематографичный кернинг' },
+  { id: 'type',  label: 'Glassy Type',   desc: 'Мягкая печать с курсором' }
+];
+
+const colors = [
+  { id: 'turq',  label: 'Бирюза',    dot: '#2CD5CF' },
+  { id: 'theme', label: 'Под тему',  dot: 'var(--lime)' },
+  { id: 'pearl', label: 'Жемчуг',    dot: '#F4F8FF' },
+  { id: 'prism', label: 'Радуга',    dot: 'linear-gradient(135deg,#f3a4cf,#89b4f8,#b4cc73)' }
+];
+---
+<div class="text-lab" id="text-lab">
+  <button type="button" class="wl-toggle" id="tl-toggle" aria-expanded="false" aria-controls="tl-panel">
+    <span class="mono" style="font-size:11px;color:var(--lime);font-weight:600">Aa</span>
+    <span>Текст</span>
+  </button>
+
+  <div class="wl-panel tl-panel" id="tl-panel" hidden>
+    <div class="wl-head">
+      <span class="mono wl-title">TEXT FX LAB</span>
+      <button type="button" class="wl-close" id="tl-close" aria-label="Свернуть">×</button>
+    </div>
+
+    <div class="tl-modes" role="group" aria-label="Стиль анимации">
+      {modes.map((m) => (
+        <button type="button" class="tl-mode" data-fx={m.id} title={m.desc}>
+          <span class="tl-mode-name">{m.label}</span>
+          <span class="tl-mode-desc">{m.desc}</span>
+        </button>
+      ))}
+    </div>
+
+    <div class="tl-color-row">
+      <span class="tl-sub-lbl">Цвет</span>
+      <div class="tl-colors">
+        {colors.map((c) => (
+          <button type="button" class="tl-cchip" data-col={c.id}>
+            <span class="tl-cdot" style={`background:${c.dot};`}></span>
+            <span>{c.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="wl-sliders">
+      <label class="wl-row">
+        <span class="wl-row-top"><span>Длительность</span><span class="mono wl-val" data-tval="dur">720ms</span></span>
+        <input type="range" class="wl-range tl-range" data-tkey="dur" min="320" max="1500" step="20" />
+      </label>
+      <label class="wl-row">
+        <span class="wl-row-top"><span>Пауза слова</span><span class="mono wl-val" data-tval="hold">2.6s</span></span>
+        <input type="range" class="wl-range tl-range" data-tkey="hold" min="1200" max="5000" step="100" />
+      </label>
+      <label class="wl-row">
+        <span class="wl-row-top"><span>Сила блюра</span><span class="mono wl-val" data-tval="blur">14px</span></span>
+        <input type="range" class="wl-range tl-range" data-tkey="blur" min="0" max="28" step="1" />
+      </label>
+      <label class="wl-row">
+        <span class="wl-row-top"><span>Разбег букв</span><span class="mono wl-val" data-tval="stagger">38ms</span></span>
+        <input type="range" class="wl-range tl-range" data-tkey="stagger" min="0" max="90" step="2" />
+      </label>
+    </div>
+
+    <div class="wl-actions">
+      <button type="button" class="wl-btn" id="tl-next">Следующий бренд</button>
+      <button type="button" class="wl-btn" id="tl-reset">Сброс</button>
+      <button type="button" class="wl-btn wl-btn-primary" id="tl-copy">Скопировать JSON</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const KEY = 'ratio_ps3_text_fx_v2';
+  // Baked-in user preset: Glassy Type, dur 1200ms, hold 2.0s, blur 10px, stagger 0ms
+  const DEFAULT_FX = {
+    fx: 'type',
+    color: 'turq',
+    dur: 1200,
+    hold: 2000,
+    blur: 10,
+    stagger: 0
+  };
+
+  let state = { ...DEFAULT_FX };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && typeof saved === 'object') state = { ...DEFAULT_FX, ...saved };
+  } catch {}
+  (window as any).__RATIO_TEXT_FX__ = state;
+
+  const toggle = document.getElementById('tl-toggle') as HTMLButtonElement | null;
+  const panel = document.getElementById('tl-panel') as HTMLElement | null;
+  const closeBtn = document.getElementById('tl-close') as HTMLButtonElement | null;
+  const copyBtn = document.getElementById('tl-copy') as HTMLButtonElement | null;
+  const nextBtn = document.getElementById('tl-next') as HTMLButtonElement | null;
+  const resetBtn = document.getElementById('tl-reset') as HTMLButtonElement | null;
+  const ranges = Array.from(document.querySelectorAll('.tl-range')) as HTMLInputElement[];
+
+  const fmt = (k: string, v: number) => {
+    if (k === 'hold') return (v / 1000).toFixed(1) + 's';
+    if (k === 'blur') return Math.round(v) + 'px';
+    return Math.round(v) + 'ms';
+  };
+
+  const syncUI = () => {
+    document.querySelectorAll('.tl-mode').forEach((b) => {
+      b.classList.toggle('active', (b as HTMLElement).dataset.fx === state.fx);
+    });
+    document.querySelectorAll('.tl-cchip').forEach((b) => {
+      b.classList.toggle('active', (b as HTMLElement).dataset.col === state.color);
+    });
+    ranges.forEach((inp) => {
+      const k = inp.dataset.tkey || '';
+      const val = Number((state as any)[k]);
+      inp.value = String(val);
+      const out = document.querySelector(`[data-tval="${k}"]`);
+      if (out) out.textContent = fmt(k, val);
+    });
+  };
+
+  const emit = (replay = false) => {
+    (window as any).__RATIO_TEXT_FX__ = state;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+    syncUI();
+    window.dispatchEvent(new CustomEvent('ratio:text-fx', { detail: { ...state, replay } }));
+  };
+
+  syncUI();
+  window.dispatchEvent(new CustomEvent('ratio:text-fx', { detail: { ...state, replay: false } }));
+
+  const setOpen = (open: boolean) => {
+    if (!panel || !toggle) return;
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    // Close other labs if open so panels never overlap
+    if (open) {
+      ['wl', 'cl'].forEach((prefix) => {
+        const p = document.getElementById(`${prefix}-panel`);
+        const t = document.getElementById(`${prefix}-toggle`);
+        if (p && !p.hidden) { p.hidden = true; t?.setAttribute('aria-expanded', 'false'); }
+      });
+    }
+  };
+  toggle?.addEventListener('click', () => setOpen(Boolean(panel?.hidden)));
+  closeBtn?.addEventListener('click', () => setOpen(false));
+
+  // Mutual exclusion with other lab toggles
+  ['wl-toggle', 'cl-toggle'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('click', () => {
+      if (panel && !panel.hidden) setOpen(false);
+    });
+  });
+
+  document.querySelectorAll('.tl-mode').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state = { ...state, fx: (btn as HTMLElement).dataset.fx || 'silk' };
+      emit(true);
+    });
+  });
+
+  document.querySelectorAll('.tl-cchip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state = { ...state, color: (btn as HTMLElement).dataset.col || 'turq' };
+      emit(false);
+    });
+  });
+
+  ranges.forEach((inp) => {
+    inp.addEventListener('input', () => {
+      const k = inp.dataset.tkey || '';
+      state = { ...state, [k]: Number(inp.value) };
+      emit(false);
+    });
+  });
+
+  nextBtn?.addEventListener('click', () => {
+    window.dispatchEvent(new CustomEvent('ratio:text-fx-next'));
+  });
+
+  resetBtn?.addEventListener('click', () => {
+    state = { ...DEFAULT_FX };
+    emit(true);
+  });
+
+  copyBtn?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(state, null, 2));
+      copyBtn.textContent = 'Скопировано ✓';
+    } catch {
+      copyBtn.textContent = 'Не удалось скопировать';
+    }
+    setTimeout(() => { if (copyBtn) copyBtn.textContent = 'Скопировать JSON'; }, 1400);
+  });
+
+  if (new URLSearchParams(location.search).get('textlab') === '1') setOpen(true);
+</script>

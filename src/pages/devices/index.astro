@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { devices, deviceGroups, type DeviceGroup } from '../../data/catalog';
+
+const order: DeviceGroup[] = ['primary', 'handheld', 'other'];
+---
+<BaseLayout
+  title="Устройства — Steam Deck, ROG Ally, Legion Go, Retroid, Anbernic, Switch"
+  description="Каталог портативных игровых систем, которые обслуживает и настраивает мастерская RATIO в Санкт-Петербурге и дистанционно по России."
+>
+  <section class="page-shell">
+    <div class="wrap">
+      <span class="page-kicker">/DEVICES/ · КАТАЛОГ ТЕХНИКИ</span>
+      <h1 class="page-h1">Поддерживаемые устройства</h1>
+      <p class="page-lead">
+        Приоритетное направление мастерской — <strong>Steam Deck LCD и OLED</strong>. Также работаем с x86-консолями,
+        портативными Android/Linux-системами и классическими приставками.
+      </p>
+
+      <div class="three-col">
+        {order.map((grp) => (
+          <div class="block-rule">
+            <h3>{deviceGroups[grp]}</h3>
+            <div class="rule-list" style="border-top:0;">
+              {devices.filter((d) => d.group === grp).map((d) => (
+                <a href={`/devices/${d.slug}/`} class="rule-item">
+                  <div>
+                    <h3 style="font-size:18px;font-family:var(--sans);color:var(--fg);margin:0;">
+                      {d.name}
+                    </h3>
+                    <p style="font-size:13px;">{d.revisions.join(' · ')}</p>
+                  </div>
+                  <span class="mono cobalt" style="font-size:11px;">
+                    {d.priority ? 'ПРИОРИТЕТ ↗' : '↗'}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

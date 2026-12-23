@@ -1,0 +1,93 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { devices, services, deviceGroups, siteConfig } from '../../data/catalog';
+
+export function getStaticPaths() {
+  return devices.map((device) => ({
+    params: { slug: device.slug },
+    props: { device }
+  }));
+}
+
+const { device } = Astro.props;
+const devServices = services.filter((s) => s.deviceSlugs.includes(device.slug));
+const relatedCases = (await getCollection('journal')).filter((j) => j.data.deviceSlug === device.slug);
+const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent(`Здравствуйте! Интересует обслуживание / настройка ${device.name}.`)}`;
+---
+<BaseLayout
+  title={`${device.name} — ремонт, апгрейд и настройка в СПб и удалённо`}
+  description={device.summary}
+>
+  <section class="page-shell">
+    <div class="wrap">
+      <div class="bread">
+        <a href="/">RATIO</a><span>/</span><a href="/devices/">устройства</a><span>/</span><span>{device.slug}</span>
+      </div>
+      <span class="page-kicker">{deviceGroups[device.group]}</span>
+      <h1 class="page-h1">{device.name}</h1>
+      <p class="page-lead">{device.summary}</p>
+
+      <div class="two-col">
+        <div class="block-rule">
+          <h3>РЕВИЗИИ И МОДИФИКАЦИИ</h3>
+          <ul style="padding-left:18px;margin:0;line-height:1.8;">
+            {device.revisions.map((rev) => <li>{rev}</li>)}
+          </ul>
+        </div>
+        <div class="block-rule">
+          <h3>ТИПОВЫЕ ЗАДАЧИ</h3>
+          <ul style="padding-left:18px;margin:0;line-height:1.8;">
+            {device.typicalTasks.map((t) => <li>{t}</li>)}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-ice-band">
+    <div class="wrap">
+      <h2 class="display" style="font-size:clamp(22px,2.8vw,34px);margin:0 0 20px;letter-spacing:-0.03em;">
+        Услуги и цены для {device.shortName}
+      </h2>
+      <div class="rule-list">
+        {devServices.map((s) => (
+          <a href={`/services/${device.slug}/${s.slug}/`} class="rule-item">
+            <div>
+              <h3>{s.name}</h3>
+              <p>{s.summary}</p>
+            </div>
+            <div class="mono" style="text-align:right;">
+              <div class="lime" style="font-size:15px;font-weight:600;">{s.priceLabel}</div>
+              <div class="muted" style="font-size:11px;">{s.term} · {s.remote ? 'очно / удалённо' : 'очно · СПб'}</div>
+            </div>
+          </a>
+        ))}
+      </div>
+
+      <div class="btn-row" style="margin-top:28px;">
+        <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="btn btn-solid">Написать в Telegram ↗</a>
+        {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Профиль Авито ↗</a>}
+      </div>
+    </div>
+  </section>
+
+  {relatedCases.length > 0 && (
+    <section class="page-dark-band">
+      <div class="wrap">
+        <span class="page-kicker">КЕЙСЫ ИЗ ЖУРНАЛА</span>
+        <div class="rule-list">
+          {relatedCases.map((c) => (
+            <a href={`/journal/${c.id}/`} class="rule-item">
+              <div>
+                <h3>{c.data.id} — {c.data.title}</h3>
+                <p>{c.data.task}</p>
+              </div>
+              <span class="mono lime" style="font-size:13px;">{c.data.cost} ↗</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+</BaseLayout>

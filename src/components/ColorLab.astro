@@ -1,0 +1,385 @@
+---
+const presets = [
+  { id: 'aurora',  label: 'Aurora Emerald', wave: '#42C9B0', wave2: '#7EB6FF', ui: '#7EE8D4', g1: '#A8FFF0', g2: '#2CD5CF', g3: '#74B8FF', angle: 95, gSpeed: 5.5, gSize: 240, gGlow: 0.45 },
+  { id: 'mint',    label: 'Glacial Mint',   wave: '#2CD5CF', wave2: '#9EF8E8', ui: '#62F0DA', g1: '#FFFFFF', g2: '#5DEBE2', g3: '#1FA3AD', angle: 110, gSpeed: 6.0, gSize: 220, gGlow: 0.42 },
+  { id: 'ps3',     label: 'PS3 Sapphire',   wave: '#47A3FF', wave2: '#B8E4FF', ui: '#7EC8FF', g1: '#E6F5FF', g2: '#5FB8FF', g3: '#2CD5CF', angle: 90, gSpeed: 5.0, gSize: 240, gGlow: 0.48 },
+  { id: 'cyber',   label: 'Cyber Neon',     wave: '#3BD6B5', wave2: '#B8F527', ui: '#7EE8D4', g1: '#7EE8D4', g2: '#B8F527', g3: '#5CE1FF', angle: 100, gSpeed: 4.0, gSize: 260, gGlow: 0.55 },
+  { id: 'rose',    label: 'Obsidian Rose',  wave: '#E876AE', wave2: '#7EE8D4', ui: '#F3A4CF', g1: '#FFE2F1', g2: '#F3A4CF', g3: '#7EE8D4', angle: 95, gSpeed: 6.5, gSize: 250, gGlow: 0.44 },
+  { id: 'gold',    label: 'Liquid Gold',    wave: '#3CC9B2', wave2: '#F4D38D', ui: '#F4D38D', g1: '#FFF5DC', g2: '#F4D38D', g3: '#5DEBE2', angle: 105, gSpeed: 6.0, gSize: 240, gGlow: 0.42 }
+];
+---
+<div class="color-lab" id="color-lab">
+  <button type="button" class="wl-toggle" id="cl-toggle" aria-expanded="false" aria-controls="cl-panel">
+    <span class="cl-tri" aria-hidden="true">
+      <i id="cl-dot-w" style="background:#42C9B0"></i>
+      <i id="cl-dot-t" style="background:#2CD5CF"></i>
+      <i id="cl-dot-u" style="background:#7EE8D4"></i>
+    </span>
+    <span>Цвета</span>
+  </button>
+
+  <div class="wl-panel cl-panel" id="cl-panel" hidden>
+    <div class="wl-head">
+      <span class="mono wl-title">COLOR &amp; GRADIENT LAB</span>
+      <button type="button" class="wl-close" id="cl-close" aria-label="Свернуть">×</button>
+    </div>
+
+    <div class="wl-presets" role="group" aria-label="Готовые палитры">
+      {presets.map((p) => (
+        <button
+          type="button"
+          class="wl-preset cl-preset"
+          data-preset={JSON.stringify(p)}
+        >
+          <span class="cl-mini-tri">
+            <i style={`background:${p.wave}`}></i>
+            <i style={`background:${p.g2}`}></i>
+            <i style={`background:${p.ui}`}></i>
+          </span>
+          {p.label}
+        </button>
+      ))}
+    </div>
+
+    <!-- SECTION 1: 3 Site Zones -->
+    <div class="cl-sec-lbl mono">1 · ОСНОВНЫЕ ЗОНЫ</div>
+    <div class="cl-zones-row">
+      <label class="cl-swatch-card">
+        <input type="color" class="cl-picker" data-ckey="wave" value="#42C9B0" />
+        <span class="cl-sw-name">Линии 1</span>
+        <span class="mono cl-hex" data-chex="wave">#42C9B0</span>
+      </label>
+      <label class="cl-swatch-card">
+        <input type="color" class="cl-picker" data-ckey="wave2" value="#7EB6FF" />
+        <span class="cl-sw-name">Линии 2</span>
+        <span class="mono cl-hex" data-chex="wave2">#7EB6FF</span>
+      </label>
+      <label class="cl-swatch-card">
+        <input type="color" class="cl-picker" data-ckey="ui" value="#7EE8D4" />
+        <span class="cl-sw-name">UI / Кнопки</span>
+        <span class="mono cl-hex" data-chex="ui">#7EE8D4</span>
+      </label>
+    </div>
+
+    <!-- SECTION 2: Live Animated Text Gradient -->
+    <div class="cl-sec-lbl mono">2 · ЖИВОЙ ГРАДИЕНТ ТЕКСТА</div>
+    <div class="cl-grad-preview" id="cl-grad-preview"></div>
+
+    <div class="cl-zones-row">
+      <label class="cl-swatch-card">
+        <input type="color" class="cl-picker" data-ckey="g1" value="#A8FFF0" />
+        <span class="cl-sw-name">Старт</span>
+        <span class="mono cl-hex" data-chex="g1">#A8FFF0</span>
+      </label>
+      <label class="cl-swatch-card">
+        <input type="color" class="cl-picker" data-ckey="g2" value="#2CD5CF" />
+        <span class="cl-sw-name">Центр</span>
+        <span class="mono cl-hex" data-chex="g2">#2CD5CF</span>
+      </label>
+      <label class="cl-swatch-card">
+        <input type="color" class="cl-picker" data-ckey="g3" value="#74B8FF" />
+        <span class="cl-sw-name">Финиш</span>
+        <span class="mono cl-hex" data-chex="g3">#74B8FF</span>
+      </label>
+    </div>
+
+    <div class="wl-sliders" style="margin-top:10px">
+      <label class="wl-row">
+        <span class="wl-row-top"><span>Угол</span><span class="mono wl-val" data-gval="angle">95°</span></span>
+        <input type="range" class="wl-range cl-range" data-gkey="angle" min="0" max="360" step="5" />
+      </label>
+      <label class="wl-row">
+        <span class="wl-row-top"><span>Скорость перелива</span><span class="mono wl-val" data-gval="gSpeed">5.5s</span></span>
+        <input type="range" class="wl-range cl-range" data-gkey="gSpeed" min="0" max="14" step="0.5" />
+      </label>
+      <label class="wl-row">
+        <span class="wl-row-top"><span>Масштаб</span><span class="mono wl-val" data-gval="gSize">240%</span></span>
+        <input type="range" class="wl-range cl-range" data-gkey="gSize" min="110" max="380" step="10" />
+      </label>
+      <label class="wl-row">
+        <span class="wl-row-top"><span>Свечение (Glow)</span><span class="mono wl-val" data-gval="gGlow">0.45</span></span>
+        <input type="range" class="wl-range cl-range" data-gkey="gGlow" min="0" max="1" step="0.05" />
+      </label>
+    </div>
+
+    <div class="cl-save-row">
+      <input type="text" class="cl-save-inp" id="cl-save-name" maxlength="24" placeholder="Название пресета (напр. Лёд 2)" />
+      <button type="button" class="wl-btn cl-save-btn" id="cl-save-btn">+ Сохранить</button>
+    </div>
+
+    <div class="wl-presets cl-user-presets" id="cl-user-presets" hidden aria-label="Сохранённые пресеты"></div>
+
+    <div class="wl-actions">
+      <button type="button" class="wl-btn" id="cl-rand">Случайные</button>
+      <button type="button" class="wl-btn" id="cl-reset">Сброс</button>
+      <button type="button" class="wl-btn wl-btn-primary" id="cl-copy">Скопировать JSON</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const KEY = 'ratio_ps3_colors_v2';
+  const DEFAULT_COL = {
+    wave: '#42C9B0',
+    wave2: '#7EB6FF',
+    ui: '#7EE8D4',
+    g1: '#A8FFF0',
+    g2: '#2CD5CF',
+    g3: '#74B8FF',
+    angle: 95,
+    gSpeed: 5.5,
+    gSize: 240,
+    gGlow: 0.45
+  };
+
+  type ColState = typeof DEFAULT_COL;
+
+  const hexToRgb = (hex: string): [number, number, number] => {
+    const clean = hex.replace('#', '');
+    const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+    const n = parseInt(full, 16);
+    if (Number.isNaN(n)) return [126, 232, 212];
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+
+  const mixHex = (a: string, b: string, t: number): string => {
+    const ra = hexToRgb(a), rb = hexToRgb(b);
+    const ch = (i: number) => Math.round(ra[i] + (rb[i] - ra[i]) * t).toString(16).padStart(2, '0');
+    return `#${ch(0)}${ch(1)}${ch(2)}`.toUpperCase();
+  };
+
+  let colors: ColState = { ...DEFAULT_COL };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && typeof saved === 'object') colors = { ...DEFAULT_COL, ...saved };
+  } catch {}
+
+  const applyColors = (next: Partial<ColState>, save = true) => {
+    colors = {
+      ...colors,
+      ...next,
+      wave: (next.wave ?? colors.wave).toUpperCase(),
+      wave2: (next.wave2 ?? colors.wave2).toUpperCase(),
+      ui: (next.ui ?? colors.ui).toUpperCase(),
+      g1: (next.g1 ?? colors.g1).toUpperCase(),
+      g2: (next.g2 ?? colors.g2).toUpperCase(),
+      g3: (next.g3 ?? colors.g3).toUpperCase()
+    };
+
+    const root = document.documentElement;
+    const uiRgb = hexToRgb(colors.ui);
+    const g2Rgb = hexToRgb(colors.g2);
+
+    // Zone 3: UI & buttons
+    root.style.setProperty('--lime', colors.ui);
+    root.style.setProperty('--lime-hover', mixHex(colors.ui, '#FFFFFF', 0.34));
+    root.style.setProperty('--lime-rgb', `${uiRgb[0]}, ${uiRgb[1]}, ${uiRgb[2]}`);
+    root.style.setProperty('--c-ui', colors.ui);
+
+    // Live 3-stop animated text gradient variables
+    const gradCss = `linear-gradient(${colors.angle}deg, ${colors.g1} 0%, ${colors.g2} 38%, ${colors.g3} 72%, ${colors.g1} 100%)`;
+    root.style.setProperty('--tgrad', gradCss);
+    root.style.setProperty('--tgrad-size', `${colors.gSize}% ${colors.gSize}%`);
+    root.style.setProperty('--tgrad-dur', colors.gSpeed > 0 ? `${colors.gSpeed}s` : '0s');
+    root.style.setProperty('--tgrad-play', colors.gSpeed > 0 ? 'running' : 'paused');
+    root.style.setProperty('--tgrad-glow', `rgba(${g2Rgb[0]}, ${g2Rgb[1]}, ${g2Rgb[2]}, ${(colors.gGlow * 0.72).toFixed(2)})`);
+    root.style.setProperty('--c-text', colors.g2);
+    root.style.setProperty('--c-text-rgb', `${g2Rgb[0]}, ${g2Rgb[1]}, ${g2Rgb[2]}`);
+
+    (window as any).__RATIO_COLORS__ = colors;
+
+    // Preview bar
+    const prevBar = document.getElementById('cl-grad-preview');
+    if (prevBar) {
+      prevBar.style.backgroundImage = gradCss;
+      prevBar.style.backgroundSize = `${colors.gSize}% 100%`;
+      prevBar.style.animationDuration = colors.gSpeed > 0 ? `${colors.gSpeed}s` : '0s';
+      prevBar.style.animationPlayState = colors.gSpeed > 0 ? 'running' : 'paused';
+    }
+
+    // Mini tri-dots
+    const dw = document.getElementById('cl-dot-w');
+    const dt = document.getElementById('cl-dot-t');
+    const du = document.getElementById('cl-dot-u');
+    if (dw) dw.style.background = colors.wave;
+    if (dt) dt.style.background = colors.g2;
+    if (du) du.style.background = colors.ui;
+
+    (['wave', 'wave2', 'ui', 'g1', 'g2', 'g3'] as const).forEach((k) => {
+      const inp = document.querySelector(`.cl-picker[data-ckey="${k}"]`) as HTMLInputElement | null;
+      const hex = document.querySelector(`[data-chex="${k}"]`);
+      if (inp) inp.value = colors[k];
+      if (hex) hex.textContent = colors[k];
+    });
+
+    const fmtNum = (k: string, v: number) =>
+      k === 'angle' ? `${Math.round(v)}°` : k === 'gSpeed' ? (v === 0 ? 'стоп' : `${v.toFixed(1)}s`) : k === 'gSize' ? `${Math.round(v)}%` : v.toFixed(2);
+    (['angle', 'gSpeed', 'gSize', 'gGlow'] as const).forEach((k) => {
+      const inp = document.querySelector(`.cl-range[data-gkey="${k}"]`) as HTMLInputElement | null;
+      const lbl = document.querySelector(`[data-gval="${k}"]`);
+      if (inp) inp.value = String(colors[k]);
+      if (lbl) lbl.textContent = fmtNum(k, colors[k]);
+    });
+
+    if (save) { try { localStorage.setItem(KEY, JSON.stringify(colors)); } catch {} }
+    window.dispatchEvent(new CustomEvent('ratio:colors', { detail: { ...colors } }));
+  };
+
+  applyColors(colors, false);
+
+  const toggle = document.getElementById('cl-toggle') as HTMLButtonElement | null;
+  const panel = document.getElementById('cl-panel') as HTMLElement | null;
+  const closeBtn = document.getElementById('cl-close') as HTMLButtonElement | null;
+  const copyBtn = document.getElementById('cl-copy') as HTMLButtonElement | null;
+
+  const closeOthers = () => {
+    ['wl', 'tl'].forEach((prefix) => {
+      const p = document.getElementById(`${prefix}-panel`);
+      const t = document.getElementById(`${prefix}-toggle`);
+      if (p && !p.hidden) { p.hidden = true; t?.setAttribute('aria-expanded', 'false'); }
+    });
+  };
+  const setOpen = (open: boolean) => {
+    if (!panel || !toggle) return;
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) closeOthers();
+  };
+  toggle?.addEventListener('click', () => setOpen(Boolean(panel?.hidden)));
+  closeBtn?.addEventListener('click', () => setOpen(false));
+  ['wl-toggle', 'tl-toggle'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('click', () => {
+      if (panel && !panel.hidden) setOpen(false);
+    });
+  });
+
+  document.querySelectorAll('.cl-picker').forEach((inp) => {
+    inp.addEventListener('input', () => {
+      const k = (inp as HTMLInputElement).dataset.ckey as 'wave' | 'wave2' | 'ui' | 'g1' | 'g2' | 'g3';
+      applyColors({ [k]: (inp as HTMLInputElement).value });
+    });
+  });
+
+  document.querySelectorAll('.cl-range').forEach((inp) => {
+    inp.addEventListener('input', () => {
+      const k = (inp as HTMLInputElement).dataset.gkey as 'angle' | 'gSpeed' | 'gSize' | 'gGlow';
+      applyColors({ [k]: Number((inp as HTMLInputElement).value) });
+    });
+  });
+
+  document.querySelectorAll('.cl-preset').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      try {
+        const p = JSON.parse((btn as HTMLElement).dataset.preset || '{}');
+        applyColors(p);
+      } catch {}
+    });
+  });
+
+  document.getElementById('cl-rand')?.addEventListener('click', () => {
+    const hslHex = (h: number, s: number, l: number) => {
+      l /= 100; const a = (s * Math.min(l, 1 - l)) / 100;
+      const f = (n: number) => {
+        const k = (n + h / 30) % 12;
+        const c = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+        return Math.round(255 * c).toString(16).padStart(2, '0');
+      };
+      return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+    };
+    const h = Math.floor(Math.random() * 360);
+    applyColors({
+      wave: hslHex(h, 68, 52),
+      wave2: hslHex((h + 48) % 360, 78, 72),
+      ui: hslHex((h + 10) % 360, 74, 70),
+      g1: hslHex((h - 12 + 360) % 360, 82, 86),
+      g2: hslHex((h + 14) % 360, 76, 58),
+      g3: hslHex((h + 62) % 360, 86, 70)
+    });
+  });
+
+  document.getElementById('cl-reset')?.addEventListener('click', () => applyColors({ ...DEFAULT_COL }));
+
+  /* Saved custom presets (localStorage) */
+  const SAVED_KEY = 'ratio_ps3_saved_color_presets';
+  type SavedPreset = { id: string; label: string; cfg: ColState };
+  const userBox = document.getElementById('cl-user-presets') as HTMLElement | null;
+  const nameInp = document.getElementById('cl-save-name') as HTMLInputElement | null;
+  const saveBtn = document.getElementById('cl-save-btn') as HTMLButtonElement | null;
+
+  const loadSaved = (): SavedPreset[] => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch { return []; }
+  };
+  const writeSaved = (list: SavedPreset[]) => {
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch {}
+  };
+
+  const renderSaved = () => {
+    if (!userBox) return;
+    const list = loadSaved();
+    userBox.hidden = list.length === 0;
+    userBox.innerHTML = '';
+    list.forEach((item) => {
+      const chip = document.createElement('div');
+      chip.className = 'wl-preset cl-preset cl-saved-chip';
+
+      const applyBtn = document.createElement('button');
+      applyBtn.type = 'button';
+      applyBtn.className = 'cl-saved-apply';
+      applyBtn.innerHTML = `<span class="cl-mini-tri"><i style="background:${item.cfg.wave}"></i><i style="background:${item.cfg.g2}"></i><i style="background:${item.cfg.ui}"></i></span>`;
+      const lblSpan = document.createElement('span');
+      lblSpan.textContent = item.label;
+      applyBtn.appendChild(lblSpan);
+      applyBtn.addEventListener('click', () => applyColors(item.cfg));
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'cl-saved-del';
+      delBtn.setAttribute('aria-label', `Удалить ${item.label}`);
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', () => {
+        writeSaved(loadSaved().filter((x) => x.id !== item.id));
+        renderSaved();
+      });
+
+      chip.appendChild(applyBtn);
+      chip.appendChild(delBtn);
+      userBox.appendChild(chip);
+    });
+  };
+
+  const saveCurrentPreset = () => {
+    const list = loadSaved();
+    const rawName = (nameInp?.value || '').trim();
+    const label = rawName || `Пресет ${list.length + 1}`;
+    const entry: SavedPreset = { id: String(Date.now()), label, cfg: { ...colors } };
+    list.push(entry);
+    writeSaved(list);
+    if (nameInp) nameInp.value = '';
+    renderSaved();
+    if (saveBtn) {
+      saveBtn.textContent = 'Сохранено ✓';
+      setTimeout(() => { saveBtn.textContent = '+ Сохранить'; }, 1200);
+    }
+  };
+
+  saveBtn?.addEventListener('click', saveCurrentPreset);
+  nameInp?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); saveCurrentPreset(); }
+  });
+  renderSaved();
+
+  copyBtn?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(colors, null, 2));
+      copyBtn.textContent = 'Скопировано ✓';
+    } catch {
+      copyBtn.textContent = 'Не удалось скопировать';
+    }
+    setTimeout(() => { if (copyBtn) copyBtn.textContent = 'Скопировать JSON'; }, 1400);
+  });
+
+  if (new URLSearchParams(location.search).get('colorlab') === '1') setOpen(true);
+</script>
