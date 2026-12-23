@@ -61,11 +61,9 @@ const quickTg = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здрав
   <meta property="og:url" content={canonicalUrl} />
   <script type="application/ld+json" set:html={JSON.stringify(ldJson)} />
   <script is:inline>
-    // Pre-paint palette restore + JS reveal hook (no flash!)
-    try {
-      const p = localStorage.getItem('ratio_ps3_palette') || 'emerald';
-      document.documentElement.dataset.palette = p;
-    } catch {}
+    // Locked default palette: Aurora Emerald + JS reveal hook (no flash!)
+    document.documentElement.dataset.palette = 'emerald';
+    try { localStorage.removeItem('ratio_ps3_palette'); } catch {}
     document.documentElement.classList.add('js-ready');
   </script>
 </head>
@@ -169,14 +167,16 @@ const quickTg = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здрав
     </div>
   </footer>
 
-  <ThemeSwitcher />
   {SHOW_DESIGN_LABS && (
-    <div class="lab-dock" id="lab-dock">
-      <WaveTuner />
-      <TextFxLab />
-      <ColorLab />
-      <CardsLab />
-    </div>
+    <>
+      <ThemeSwitcher />
+      <div class="lab-dock" id="lab-dock">
+        <WaveTuner />
+        <TextFxLab />
+        <ColorLab />
+        <CardsLab />
+      </div>
+    </>
   )}
 
   <script>
