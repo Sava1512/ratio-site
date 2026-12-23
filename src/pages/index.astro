@@ -447,6 +447,7 @@ const brandsRow2 = ['AYN ODIN', 'RETROID POCKET', 'ANBERNIC', 'TRIMUI', 'MIYOO',
 
         const layer = document.createElement('span');
         layer.className = `br-layer mode-${fxCfg.fx} is-live`;
+        if (text.length >= 18) layer.dataset.long = '1';
         colorizeLayer(layer, text);
         el.appendChild(layer);
         const nodes = Array.from(layer.querySelectorAll(isChar ? '.br-char' : '.br-word')) as HTMLElement[];
