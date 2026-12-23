@@ -332,8 +332,21 @@ html, body {
 .mode-type .br-char.is-out { opacity: 0; filter: blur(var(--fx-blur)); }
 
 @media (max-width: 720px) {
-  .hero-title .hero-rotator { white-space: normal; height: 1.14em; }
-  .hero-title .br-layer { flex-wrap: wrap; white-space: normal; }
+  .hero-title {
+    font-size: clamp(24px, 6.8vw, 44px);
+    line-height: 1.08;
+  }
+  .hero-title .hero-rotator {
+    font-size: clamp(18px, 5.2vw, 34px);
+    height: 1.38em;
+    line-height: 1.16;
+    margin-block: 0.06em;
+    white-space: nowrap;
+  }
+  .hero-title .br-layer {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
 }
 .hero-kicker {
   padding: 7px 16px;
