@@ -140,7 +140,7 @@
   const locs: Record<string, WebGLUniformLocation | null> = {};
 
   if (glCanvas) {
-    try { gl = glCanvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' }); } catch {}
+    try { gl = glCanvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'default' }); } catch {}
     if (gl) {
       try {
         const dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -153,19 +153,8 @@
     }
   }
 
-  // Static silky CSS gradient fallback for software WebGL / SwiftShader (0% CPU/GPU)
-  const applyStaticBg = () => {
-    const bgEl = document.querySelector('.ps3-xmb-bg') as HTMLElement | null;
-    if (!bgEl) return;
-    if (glCanvas) glCanvas.style.display = 'none';
-    if (fbCanvas) fbCanvas.style.display = 'none';
-    bgEl.style.background =
-      'radial-gradient(ellipse 90% 42% at 50% 48%, rgba(66, 201, 176, 0.24) 0%, rgba(126, 182, 255, 0.12) 38%, transparent 72%),' +
-      'radial-gradient(ellipse 70% 24% at 32% 52%, rgba(168, 255, 240, 0.16) 0%, transparent 66%),' +
-      'radial-gradient(ellipse 68% 22% at 72% 46%, rgba(126, 182, 255, 0.14) 0%, transparent 66%),' +
-      'linear-gradient(180deg, #010708 0%, #031114 48%, #010508 100%)';
-  };
-  if (isSoftwareGL) applyStaticBg();
+  // On software WebGL (SwiftShader/WARP), skip heavy GLSL shader and use silky 5-ribbon Canvas 2D renderer instead
+  if (isSoftwareGL && glCanvas) glCanvas.style.display = 'none';
 
   if (gl) {
     const vsSrc = 'attribute vec2 aPos; void main(){ gl_Position = vec4(aPos,0.0,1.0); }';
@@ -265,35 +254,62 @@
     } else { gl = null; }
   }
 
-  const fbCtx = !gl && !isSoftwareGL && fbCanvas ? fbCanvas.getContext('2d') : null;
+  const fbCtx = !gl && fbCanvas ? fbCanvas.getContext('2d') : null;
   const rgba = (a: number[], al = 1) => `rgba(${Math.round(a[0]*255)},${Math.round(a[1]*255)},${Math.round(a[2]*255)},${al})`;
 
   const drawFallback = (t: number) => {
     if (!fbCtx || !fbCanvas) return;
     const w = fbCanvas.width, h = fbCanvas.height;
+    fbCtx.globalCompositeOperation = 'source-over';
     fbCtx.fillStyle = rgba(cur.bg, 1);
     fbCtx.fillRect(0, 0, w, h);
-    const mxOff = (smX - 0.5) * cfg.parallax * 440, myOff = (smY - 0.5) * cfg.parallax * 340;
-    [
-      { off: 0, mult: 1.0, freq: cfg.freq, spd: 0.82, col: cur.c1 },
-      { off: -cfg.spread, mult: 1.15, freq: cfg.freq * 0.84, spd: -0.6, col: cur.c2 },
-      { off: cfg.spread, mult: 0.85, freq: cfg.freq * 1.2, spd: 0.52, col: cur.c3 }
-    ].forEach((rb, idx) => {
+
+    // Soft ambient emerald/ice-blue background glow
+    const bgGrad = fbCtx.createRadialGradient(w * 0.5, h * (1 - cfg.offsetY), w * 0.04, w * 0.5, h * (1 - cfg.offsetY), w * 0.62);
+    bgGrad.addColorStop(0, rgba(cur.c1, 0.22 * cfg.intensity));
+    bgGrad.addColorStop(0.45, rgba(cur.c2, 0.09 * cfg.intensity));
+    bgGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    fbCtx.fillStyle = bgGrad;
+    fbCtx.fillRect(0, 0, w, h);
+
+    fbCtx.globalCompositeOperation = 'lighter';
+    const mxOff = (smX - 0.5) * cfg.parallax * 320;
+    const myOff = (smY - 0.5) * cfg.parallax * 240;
+    const ribbons = [
+      { off: 0,                  mult: 1.0,  freq: cfg.freq,        spd: 0.82,  col: cur.c1, a: 0.92, ph: 0.0 },
+      { off: -cfg.spread * 1.0,  mult: 1.17, freq: cfg.freq * 0.84, spd: -0.60, col: cur.c2, a: 0.78, ph: 1.8 },
+      { off:  cfg.spread * 0.9,  mult: 0.83, freq: cfg.freq * 1.22, spd: 0.52,  col: cur.c2, a: 0.68, ph: 3.4 },
+      { off: -cfg.spread * 2.1,  mult: 1.38, freq: cfg.freq * 0.73, spd: 0.40,  col: cur.c1, a: 0.48, ph: 5.1 },
+      { off:  cfg.spread * 1.85, mult: 0.70, freq: cfg.freq * 1.14, spd: -0.46, col: cur.c3, a: 0.55, ph: 7.2 }
+    ];
+    for (const rb of ribbons) {
+      const tt = t + rb.ph;
       fbCtx.beginPath();
-      for (let x = 0; x <= w; x += 20) {
-        const nx = x / w;
-        const y = h * (1 - (cfg.offsetY + rb.off)) + myOff
-          + Math.sin(nx * Math.PI * rb.freq + t * rb.spd + idx) * h * cfg.amp * rb.mult;
-        if (x === 0) fbCtx.moveTo(x + mxOff * 0.2, y);
-        else fbCtx.lineTo(x + mxOff * 0.2, y);
+      for (let x = 0; x <= w; x += 14) {
+        const nx = (x + mxOff * 0.25) / w;
+        const wave =
+          Math.sin(nx * rb.freq + tt * rb.spd) * cfg.amp * rb.mult +
+          Math.cos(nx * (rb.freq * 0.58) - tt * rb.spd * 0.65 + (cfg.offsetY + rb.off) * 4.0) * (cfg.amp * 0.55 * rb.mult) +
+          Math.sin(nx * (rb.freq * 1.65) + tt * rb.spd * 1.25) * (cfg.amp * 0.14 * rb.mult);
+        const y = h * (1 - (cfg.offsetY + rb.off + wave)) + myOff * 0.25;
+        if (x === 0) fbCtx.moveTo(x, y);
+        else fbCtx.lineTo(x, y);
       }
-      fbCtx.strokeStyle = rgba(rb.col, Math.min(1, 0.55 * cfg.intensity));
-      fbCtx.lineWidth = Math.max(1, 140 / Math.max(16, cfg.sharp));
-      fbCtx.shadowColor = rgba(rb.col, Math.min(1, cfg.halo * 2.2));
-      fbCtx.shadowBlur = 18;
+      // Four cheap additive passes emulate silky WebGL halo + bloom + core + razor-sharp crest (zero shadowBlur!)
+      fbCtx.lineWidth = 68;
+      fbCtx.strokeStyle = rgba(rb.col, Math.min(0.11, 0.036 * rb.a * cfg.intensity));
       fbCtx.stroke();
-      fbCtx.shadowBlur = 0;
-    });
+      fbCtx.lineWidth = 28;
+      fbCtx.strokeStyle = rgba(rb.col, Math.min(0.22, 0.08 * rb.a * cfg.intensity));
+      fbCtx.stroke();
+      fbCtx.lineWidth = 9;
+      fbCtx.strokeStyle = rgba(rb.col, Math.min(0.38, 0.16 * rb.a * cfg.intensity));
+      fbCtx.stroke();
+      fbCtx.lineWidth = 1.4;
+      fbCtx.strokeStyle = rgba(cur.c3, Math.min(0.88, 0.56 * rb.a * cfg.intensity));
+      fbCtx.stroke();
+    }
+    fbCtx.globalCompositeOperation = 'source-over';
   };
 
   let dust: Array<{ x: number; y: number; r: number; vx: number; vy: number; a: number; d: number; ph: number }> = [];
@@ -313,20 +329,19 @@
   let paused = false;
 
   const isScrollBeyondWaves = () => window.scrollY > Math.max(1500, window.innerHeight * 2.1);
-  const shouldPause = () => isSoftwareGL || document.hidden || isScrollBeyondWaves();
+  const shouldPause = () => document.hidden || isScrollBeyondWaves();
 
   const resizeAll = () => {
-    // Soft XMB silk waves look identical at 0.65x scale while cutting fragment shader fill by ~58%
+    // Crisp 1.0x WebGL waves (or silky 5-ribbon Canvas 2D fallback on SwiftShader/software GL)
     const w = window.innerWidth, h = window.innerHeight;
     if (gl && glCanvas) {
       glCanvas.width = Math.max(320, Math.round(w * GL_SCALE));
       glCanvas.height = Math.max(180, Math.round(h * GL_SCALE));
       gl.viewport(0, 0, glCanvas.width, glCanvas.height);
     }
-    if (!isSoftwareGL && fbCanvas) { fbCanvas.width = Math.round(w * GL_SCALE); fbCanvas.height = Math.round(h * GL_SCALE); }
+    if (!gl && fbCanvas) { fbCanvas.width = w; fbCanvas.height = h; }
     if (dCanvas && dCtx) { dCanvas.width = w; dCanvas.height = h; dCtx.setTransform(1, 0, 0, 1, 0, 0); }
     seedDust(cfg.dust);
-    if (isSoftwareGL && dCtx) drawDust(0);
   };
   const drawDust = (ts: number) => {
     if (!dCtx) return;
@@ -335,12 +350,10 @@
     const px = (smX - 0.5) * 26 * (cfg.parallax / 0.09);
     const py = (smY - 0.5) * 18 * (cfg.parallax / 0.09);
     for (const p of dust) {
-      if (!isSoftwareGL) {
-        p.x += p.vx; p.y += p.vy;
-        if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
-        if (p.x < -10) p.x = w + 10;
-        if (p.x > w + 10) p.x = -10;
-      }
+      p.x += p.vx; p.y += p.vy;
+      if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+      if (p.x < -10) p.x = w + 10;
+      if (p.x > w + 10) p.x = -10;
       const alpha = p.a * (0.65 + 0.35 * Math.sin(ts * 0.002 + p.ph));
       dCtx.beginPath();
       dCtx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
@@ -425,8 +438,6 @@
   document.addEventListener('visibilitychange', syncPauseState);
   window.addEventListener('scroll', syncPauseState, { passive: true });
 
-  if (!isSoftwareGL) {
-    paused = shouldPause();
-    if (!paused) rafId = requestAnimationFrame(drawFrame);
-  }
+  paused = shouldPause();
+  if (!paused) rafId = requestAnimationFrame(drawFrame);
 </script>

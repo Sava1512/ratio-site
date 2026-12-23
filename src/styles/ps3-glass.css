@@ -2,6 +2,7 @@
 
 :root,
 :root[data-palette="emerald"] {
+  color-scheme: dark;
   --bg: #010707;
   --fg: #f7f9ff;
   --muted: rgba(226, 248, 244, 0.68);
