@@ -162,18 +162,18 @@
 }
 .hero-title .br-layer.is-leaving { pointer-events: none; }
 
-/* Live animated 3-stop gradient on hero word */
+/* Live continuous one-way seamless gradient flow (never reverses during blur-out!) */
 @keyframes tgradFlow {
-  0%   { background-position: 0% 50%; }
-  50%  { background-position: 100% 50%; }
+  0%   { background-position: 200% 50%; }
   100% { background-position: 0% 50%; }
 }
 
 /* Color modes for whole-word modes (synced with 3-stop Color & Gradient Lab) */
 .hero-rotator[data-color="turq"] .br-word {
-  background-image: var(--tgrad, linear-gradient(95deg, #a8fff0 0%, #2cd5cf 38%, #74b8ff 72%, #a8fff0 100%));
-  background-size: var(--tgrad-size, 240% 240%);
-  animation: tgradFlow var(--tgrad-dur, 5.5s) ease-in-out infinite;
+  background-image: var(--tgrad, linear-gradient(90deg, #a8fff0 0%, #2cd5cf 33%, #74b8ff 66%, #a8fff0 100%));
+  background-size: 200% 100%;
+  background-repeat: repeat;
+  animation: tgradFlow var(--tgrad-dur, 5.5s) linear infinite;
   animation-play-state: var(--tgrad-play, running);
   -webkit-background-clip: text;
   background-clip: text;
@@ -692,7 +692,7 @@
   margin-bottom: 9px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow: 0 0 18px var(--tgrad-glow, rgba(44, 213, 207, 0.32)), inset 0 1px 0 rgba(255,255,255,0.45);
-  animation: tgradFlow 5.5s ease-in-out infinite;
+  animation: tgradFlow 5.5s linear infinite;
 }
 .cl-picker {
   -webkit-appearance: none;

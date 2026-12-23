@@ -176,10 +176,10 @@ const presets = [
     root.style.setProperty('--lime-rgb', `${uiRgb[0]}, ${uiRgb[1]}, ${uiRgb[2]}`);
     root.style.setProperty('--c-ui', colors.ui);
 
-    // Live 3-stop animated text gradient variables
-    const gradCss = `linear-gradient(${colors.angle}deg, ${colors.g1} 0%, ${colors.g2} 38%, ${colors.g3} 72%, ${colors.g1} 100%)`;
+    // Live 3-stop animated text gradient variables (seamless one-way 90deg loop)
+    const gradCss = `linear-gradient(90deg, ${colors.g1} 0%, ${colors.g2} 33%, ${colors.g3} 66%, ${colors.g1} 100%)`;
     root.style.setProperty('--tgrad', gradCss);
-    root.style.setProperty('--tgrad-size', `${colors.gSize}% ${colors.gSize}%`);
+    root.style.setProperty('--tgrad-size', `200% 100%`);
     root.style.setProperty('--tgrad-dur', colors.gSpeed > 0 ? `${colors.gSpeed}s` : '0s');
     root.style.setProperty('--tgrad-play', colors.gSpeed > 0 ? 'running' : 'paused');
     root.style.setProperty('--tgrad-glow', `rgba(${g2Rgb[0]}, ${g2Rgb[1]}, ${g2Rgb[2]}, ${(colors.gGlow * 0.72).toFixed(2)})`);
@@ -192,7 +192,7 @@ const presets = [
     const prevBar = document.getElementById('cl-grad-preview');
     if (prevBar) {
       prevBar.style.backgroundImage = gradCss;
-      prevBar.style.backgroundSize = `${colors.gSize}% 100%`;
+      prevBar.style.backgroundSize = '200% 100%';
       prevBar.style.animationDuration = colors.gSpeed > 0 ? `${colors.gSpeed}s` : '0s';
       prevBar.style.animationPlayState = colors.gSpeed > 0 ? 'running' : 'paused';
     }
