@@ -118,7 +118,7 @@
   const initPal = getPal();
   const cur = { bg: [...initPal.bg], c1: [...initPal.c1], c2: [...initPal.c2], c3: [...initPal.c3] };
 
-  let mx = 0.5, my = 0.5, smX = 0.5, smY = 0.5, scrollFrac = 0;
+  let mx = 0.5, my = 0.5, smX = 0.5, smY = 0.5, scrollFrac = 0, smScroll = 0;
   let phaseTime = 0, lastTs = 0;
 
   window.addEventListener('pointermove', (e) => {
@@ -193,11 +193,11 @@
       void main() {
         vec2 uv = gl_FragCoord.xy / uRes.xy;
         vec2 m = (uMouse - 0.5) * uParallax;
-        float sOff = (uScroll - 0.5) * 0.18;
-        vec2 p = vec2(uv.x + m.x * 0.48 + sOff * 0.22, uv.y - m.y * 0.72 + sOff * 0.20);
+        float sOff = uScroll * 0.34;
+        vec2 p = vec2(uv.x + m.x * 0.48 + sOff * 0.18, uv.y - m.y * 0.72 + sOff);
 
         vec3 col = uBg + mix(uC2, uC1, smoothstep(0.08, 0.92, uv.x)) * (0.09 * (1.0 - uv.y));
-        float t = uTime + uScroll * 1.1;
+        float t = uTime + uScroll * 1.5;
 
         float r1 = waveRibbon(p, t, uFreq, uAmp, uOffsetY, 0.82, uSharp);
         float r2 = waveRibbon(p, t + 1.8, uFreq * 0.84, uAmp * 1.17, uOffsetY - uSpread * 1.0, -0.60, uSharp * 0.87);
@@ -275,6 +275,7 @@
     fbCtx.globalCompositeOperation = 'lighter';
     const mxOff = (smX - 0.5) * cfg.parallax * 320;
     const myOff = (smY - 0.5) * cfg.parallax * 240;
+    const sShift = smScroll * 0.34;
     const ribbons = [
       { off: 0,                  mult: 1.0,  freq: cfg.freq,        spd: 0.82,  col: cur.c1, a: 0.92, ph: 0.0 },
       { off: -cfg.spread * 1.0,  mult: 1.17, freq: cfg.freq * 0.84, spd: -0.60, col: cur.c2, a: 0.78, ph: 1.8 },
@@ -283,15 +284,15 @@
       { off:  cfg.spread * 1.85, mult: 0.70, freq: cfg.freq * 1.14, spd: -0.46, col: cur.c3, a: 0.55, ph: 7.2 }
     ];
     for (const rb of ribbons) {
-      const tt = t + rb.ph;
+      const tt = t + smScroll * 1.65 + rb.ph;
       fbCtx.beginPath();
       for (let x = 0; x <= w; x += 14) {
-        const nx = (x + mxOff * 0.25) / w;
+        const nx = (x + mxOff * 0.25) / w + sShift * 0.25;
         const wave =
           Math.sin(nx * rb.freq + tt * rb.spd) * cfg.amp * rb.mult +
           Math.cos(nx * (rb.freq * 0.58) - tt * rb.spd * 0.65 + (cfg.offsetY + rb.off) * 4.0) * (cfg.amp * 0.55 * rb.mult) +
           Math.sin(nx * (rb.freq * 1.65) + tt * rb.spd * 1.25) * (cfg.amp * 0.14 * rb.mult);
-        const y = h * (1 - (cfg.offsetY + rb.off + wave)) + myOff * 0.25;
+        const y = h * (1 - (cfg.offsetY + rb.off + wave - sShift)) + myOff * 0.25;
         if (x === 0) fbCtx.moveTo(x, y);
         else fbCtx.lineTo(x, y);
       }
@@ -328,8 +329,8 @@
   let rafId = 0;
   let paused = false;
 
-  const isScrollBeyondWaves = () => window.scrollY > Math.max(1500, window.innerHeight * 2.1);
-  const shouldPause = () => document.hidden || isScrollBeyondWaves();
+  // Pause only when tab is hidden so silky scroll-linked waves stay alive on every scrolled page!
+  const shouldPause = () => document.hidden;
 
   const resizeAll = () => {
     // Crisp 1.0x WebGL waves (or silky 5-ribbon Canvas 2D fallback on SwiftShader/software GL)
@@ -391,12 +392,13 @@
     });
     smX += (mx - smX) * 0.1;
     smY += (my - smY) * 0.1;
+    smScroll += (scrollFrac - smScroll) * 0.09;
 
     if (gl && glCanvas) {
       gl.uniform2f(locs.uRes, glCanvas.width, glCanvas.height);
       gl.uniform1f(locs.uTime, phaseTime);
       gl.uniform2f(locs.uMouse, smX, smY);
-      gl.uniform1f(locs.uScroll, scrollFrac);
+      gl.uniform1f(locs.uScroll, smScroll);
       gl.uniform3fv(locs.uBg, cur.bg);
       gl.uniform3fv(locs.uC1, cur.c1);
       gl.uniform3fv(locs.uC2, cur.c2);
@@ -436,7 +438,6 @@
   };
 
   document.addEventListener('visibilitychange', syncPauseState);
-  window.addEventListener('scroll', syncPauseState, { passive: true });
 
   paused = shouldPause();
   if (!paused) rafId = requestAnimationFrame(drawFrame);
