@@ -258,8 +258,20 @@ const brandsRow2 = ['AYN ODIN', 'RETROID POCKET', 'ANBERNIC', 'TRIMUI', 'MIYOO',
 </BaseLayout>
 
 <script>
-  // Hover-only playback for card videos (sleek idle frame → snappy wake on cursor hover)
-  document.querySelectorAll<HTMLVideoElement>('video[data-hover-play]').forEach((vid) => {
+  // Desktop: hover-only playback. Mobile/touch: auto-play the centered visible card as you swipe/scroll!
+  const isTouchMode = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  const slotVideos = Array.from(document.querySelectorAll<HTMLVideoElement>('video[data-hover-play]'));
+  const playVid = (host: Element, vid: HTMLVideoElement) => {
+    host.classList.add('is-playing');
+    vid.play().catch(() => {});
+  };
+  const stopVid = (host: Element, vid: HTMLVideoElement) => {
+    host.classList.remove('is-playing');
+    vid.pause();
+    try { vid.currentTime = 0.04; } catch {}
+  };
+
+  slotVideos.forEach((vid) => {
     const setupVideo = () => {
       // Auto-speed 8s Veo clips down to ~4.4s; keep native 4s clips at 1.0x
       vid.playbackRate = vid.duration > 5.5 ? 1.8 : 1.0;
@@ -270,16 +282,50 @@ const brandsRow2 = ['AYN ODIN', 'RETROID POCKET', 'ANBERNIC', 'TRIMUI', 'MIYOO',
 
     const host = vid.closest('.console-slot, .sp-frame');
     if (!host) return;
-    host.addEventListener('pointerenter', () => {
-      host.classList.add('is-playing');
-      vid.play().catch(() => {});
-    });
-    host.addEventListener('pointerleave', () => {
-      host.classList.remove('is-playing');
-      vid.pause();
-      try { vid.currentTime = 0.04; } catch {}
-    });
+    if (!isTouchMode) {
+      host.addEventListener('pointerenter', () => playVid(host, vid));
+      host.addEventListener('pointerleave', () => stopVid(host, vid));
+    }
   });
+
+  if (isTouchMode && slotVideos.length) {
+    const strip = document.querySelector<HTMLElement>('.console-strip');
+    const isCarousel = () => Boolean(strip && strip.scrollWidth > strip.clientWidth + 12);
+    let observer: IntersectionObserver | null = null;
+    const attachObserver = () => {
+      observer?.disconnect();
+      const carousel = isCarousel();
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            const host = entry.target;
+            const vid = host.querySelector<HTMLVideoElement>('video[data-hover-play]');
+            if (!vid) return;
+            if (entry.isIntersecting && entry.intersectionRatio >= (carousel ? 0.65 : 0.58)) {
+              playVid(host, vid);
+            } else {
+              stopVid(host, vid);
+            }
+          });
+        },
+        {
+          root: carousel ? strip : null,
+          rootMargin: carousel ? '0px' : '-18% 0px -18% 0px',
+          threshold: [0, 0.35, 0.58, 0.65, 0.9]
+        }
+      );
+      slotVideos.forEach((vid) => {
+        const host = vid.closest('.console-slot, .sp-frame');
+        if (host) observer!.observe(host);
+      });
+    };
+    attachObserver();
+    let rsz = 0;
+    window.addEventListener('resize', () => {
+      window.clearTimeout(rsz);
+      rsz = window.setTimeout(attachObserver, 200);
+    }, { passive: true });
+  }
 
   const el = document.getElementById('brand-rotator');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

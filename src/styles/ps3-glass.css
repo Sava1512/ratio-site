@@ -1,5 +1,8 @@
 /* RATIO — PS3 XMB × 2026 Liquid Glass Design Layer (preserves exact Astro structure) */
 
+html, body {
+  overflow-x: clip;
+}
 :root,
 :root[data-palette="emerald"] {
   color-scheme: dark;
@@ -397,6 +400,7 @@
     min-height: 0;
     padding: 14px 14px 11px;
     border-radius: 22px;
+    clip-path: inset(0 round 22px);
   }
   .console-slot .cs-pill {
     padding: 3px 7px;
@@ -415,25 +419,47 @@
     min-height: 0;
     padding: 14px 14px 11px;
     border-radius: 20px;
+    clip-path: inset(0 round 20px);
   }
 }
 @media (max-width: 520px) {
+  .head-pill {
+    width: calc(100% - 20px);
+    max-width: calc(100vw - 20px);
+    background:
+      linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 45%, rgba(255, 255, 255, 0.08) 100%),
+      rgba(4, 10, 18, 0.74);
+  }
+  .hero-title {
+    font-size: clamp(26px, 7.6vw, 38px);
+    line-height: 1.04;
+  }
   .console-strip {
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0;
+    margin-inline: 0;
+    padding: 6px 2px 14px;
     gap: 12px;
+    -webkit-overflow-scrolling: touch;
   }
   .console-slot {
-    flex: 0 0 86vw;
-    max-width: 340px;
-    aspect-ratio: 16 / 10.4;
+    flex: 0 0 88%;
+    max-width: 360px;
+    aspect-ratio: 16 / 10.6;
     min-height: 0;
-    scroll-snap-align: start;
+    padding: 15px 16px 13px;
+    border-radius: 22px;
+    clip-path: inset(0 round 22px);
+    scroll-snap-align: center;
   }
+  .console-slot .cs-name { font-size: 16.5px; }
+  .console-slot .cs-sub { font-size: 10.5px; }
+  .console-slot .cs-pill { font-size: 8px; padding: 3px 8px; }
 }
 
-/* Shared Smoked 2026 Liquid Glass Bevel for ALL Cards */
+/* Shared Smoked 2026 Liquid Glass Bevel for ALL Cards (single crisp rim, zero double-border!) */
 .console-slot,
 .bento-card,
 .price-card,
@@ -457,15 +483,30 @@
   backdrop-filter: blur(14px) saturate(135%);
   -webkit-backdrop-filter: blur(14px) saturate(135%);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.38),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-    inset 1px 0 0 rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
 }
 
-/* Razor-thin iridescent specular rim */
-.console-slot::before,
+/* Single bulletproof uniform 1px border on console-slot (zero mask-composite seam or square video leaks!) */
+.console-slot {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 26px;
+  clip-path: inset(0 round 26px);
+  transition: transform 240ms var(--ease), border-color 220ms var(--ease), box-shadow 240ms var(--ease);
+}
+.console-slot::before {
+  display: none;
+}
+.bento-card,
+.price-card,
+.spotlight,
+.sp-frame {
+  border: 0;
+  isolation: isolate;
+}
+
+/* Razor-thin iridescent specular rim on secondary showcase cards */
 .bento-card::before,
 .price-card::before,
 .spotlight::before,
@@ -480,33 +521,36 @@
   padding: 1px;
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.52) 0%,
-    rgba(255, 255, 255, 0.08) 28%,
-    transparent 54%,
-    rgba(var(--lime-rgb), 0.12) 76%,
-    rgba(var(--lime-rgb), 0.48) 100%
+    rgba(255, 255, 255, 0.48) 0%,
+    rgba(255, 255, 255, 0.14) 30%,
+    rgba(255, 255, 255, 0.06) 56%,
+    rgba(var(--lime-rgb), 0.18) 78%,
+    rgba(var(--lime-rgb), 0.46) 100%
   );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
-  opacity: 0.78;
+  z-index: 4;
+  opacity: 0.9;
+  transition: opacity 220ms var(--ease);
 }
 
-.console-slot:hover::before {
-  transform: none;
-  opacity: 1;
+.console-slot:hover,
+.console-slot.is-playing {
+  border-color: rgba(var(--lime-rgb), 0.62);
 }
 
 .console-slot:hover,
 .bento-card:hover,
 .price-card:hover,
 .brand-tile:hover {
-  border-color: rgba(var(--lime-rgb), 0.52);
   box-shadow:
-    0 32px 76px rgba(0, 0, 0, 0.64),
-    0 0 46px rgba(var(--lime-rgb), 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.52);
+    0 32px 76px rgba(0, 0, 0, 0.62),
+    0 0 42px rgba(var(--lime-rgb), 0.24);
+}
+.brand-tile:hover {
+  border-color: rgba(var(--lime-rgb), 0.52);
 }
 
 .price-card.featured {
@@ -1032,6 +1076,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  border-radius: inherit;
   transform: scale(var(--v-scale)) translateY(var(--v-y));
   object-fit: cover;
   object-position: center center;
@@ -1040,7 +1085,6 @@
   opacity: 0.96;
   -webkit-mask-image: radial-gradient(ellipse 84% 70% at 50% 58%, #000 54%, transparent 98%);
   mask-image: radial-gradient(ellipse 84% 70% at 50% 58%, #000 54%, transparent 98%);
-  will-change: transform, opacity;
   transition: opacity 280ms var(--ease), transform 420ms var(--ease);
 }
 /* Uniform studio alignment across all 6 Flow-matched consoles */
