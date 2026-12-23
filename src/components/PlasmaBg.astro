@@ -27,17 +27,17 @@
     Number((min + Math.random() * (max - min)).toFixed(dec));
 
   const randomBoundedCfg = (): WaveCfg => ({
-    amp: rand(0.07, 0.102, 3),
-    freq: rand(3.5, 5.0, 2),
-    speed: rand(0.20, 0.60, 2),
-    sharp: Math.round(rand(75, 110, 0)),
+    amp: rand(0.075, 0.102, 3),
+    freq: rand(3.5, 4.8, 2),
+    speed: rand(0.24, 0.55, 2),
+    sharp: Math.round(rand(78, 110, 0)),
     offsetY: 0.46,
-    spread: rand(0.01, 0.12, 3),
-    sheet: rand(0.0, 0.22, 2),
-    halo: rand(0.0, 0.30, 2),
-    intensity: rand(0.35, 1.10, 2),
+    spread: rand(0.025, 0.12, 3),
+    sheet: rand(0.08, 0.22, 2),
+    halo: rand(0.12, 0.30, 2),
+    intensity: rand(0.78, 1.12, 2),
     parallax: 0.05,
-    dust: Math.round(rand(50, 100, 0)),
+    dust: Math.round(rand(55, 100, 0)),
     veil: 0.00
   });
 
@@ -306,7 +306,7 @@
     }));
   };
 
-  const GL_SCALE = 0.65;
+  const GL_SCALE = 1.0;
   const FRAME_MS = 1000 / 30;
   let lastDrawTs = 0;
   let rafId = 0;

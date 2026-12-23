@@ -13,6 +13,12 @@
   --aurora-1: #42c9b0;
   --aurora-2: #7eb6ff;
   --aurora-3: #e8fff9;
+  --c-text: #2cd5cf;
+  --c-text-rgb: 44, 213, 207;
+  --tgrad: linear-gradient(90deg, #b8fff3 0%, #2ce8df 33%, #78beff 66%, #b8fff3 100%);
+  --tgrad-size: 200% 100%;
+  --tgrad-dur: 5.5s;
+  --tgrad-glow: rgba(44, 232, 223, 0.56);
 }
 
 :root[data-palette="ps3"] {
@@ -170,7 +176,7 @@
 
 /* Color modes for whole-word modes (synced with 3-stop Color & Gradient Lab) */
 .hero-rotator[data-color="turq"] .br-word {
-  background-image: var(--tgrad, linear-gradient(90deg, #a8fff0 0%, #2cd5cf 33%, #74b8ff 66%, #a8fff0 100%));
+  background-image: var(--tgrad, linear-gradient(90deg, #b8fff3 0%, #2ce8df 33%, #78beff 66%, #b8fff3 100%));
   background-size: 200% 100%;
   background-repeat: repeat;
   animation: tgradFlow var(--tgrad-dur, 5.5s) linear infinite;
@@ -179,7 +185,7 @@
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 26px var(--tgrad-glow, rgba(44, 213, 207, 0.36)));
+  filter: drop-shadow(0 0 28px var(--tgrad-glow, rgba(44, 232, 223, 0.56)));
 }
 .hero-rotator[data-color="theme"] .br-word,
 .hero-rotator[data-color="theme"] .br-char {
@@ -441,15 +447,14 @@
   background:
     linear-gradient(
       155deg,
-      rgba(255, 255, 255, 0.13) 0%,
-      rgba(255, 255, 255, 0.032) 38%,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.036) 38%,
       rgba(255, 255, 255, 0.015) 64%,
-      rgba(255, 255, 255, 0.075) 100%
+      rgba(255, 255, 255, 0.085) 100%
     ),
-    rgba(6, 12, 22, 0.56);
-  /* Skip heavy live backdrop-filter on large scrolled cards; keep crisp glass sheen + specular rim */
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+    rgba(6, 12, 22, 0.28);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow:
     0 24px 64px rgba(0, 0, 0, 0.5),
@@ -557,8 +562,8 @@
 .cs-pill,
 .badge-pill,
 .pc-tag {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 /* Floating XMB Theme Dock */
@@ -1010,15 +1015,15 @@
 }
 .console-slot.has-video {
   background:
-    radial-gradient(ellipse 66% 48% at 50% 60%, rgba(var(--lime-rgb), 0.1) 0%, rgba(126, 182, 255, 0.04) 46%, transparent 78%),
+    radial-gradient(ellipse 66% 48% at 50% 60%, rgba(var(--lime-rgb), 0.09) 0%, rgba(126, 182, 255, 0.04) 46%, transparent 78%),
     linear-gradient(
       155deg,
-      rgba(255, 255, 255, 0.13) 0%,
-      rgba(255, 255, 255, 0.032) 38%,
+      rgba(255, 255, 255, 0.15) 0%,
+      rgba(255, 255, 255, 0.036) 38%,
       rgba(255, 255, 255, 0.015) 64%,
-      rgba(255, 255, 255, 0.075) 100%
+      rgba(255, 255, 255, 0.09) 100%
     ),
-    rgba(6, 12, 22, 0.42);
+    rgba(6, 12, 22, 0.24);
 }
 .slot-video {
   --v-scale: 1.06;
