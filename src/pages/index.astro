@@ -105,31 +105,42 @@ const brandsRow2 = ['AYN ODIN', 'RETROID POCKET', 'ANBERNIC', 'TRIMUI', 'MIYOO',
           <span class="bc-eyebrow">Индивидуальный подход</span>
           <h3 class="bc-title">Один мастер ведёт устройство от диагностики до выдачи</h3>
           <div class="bc-media-pair">
-            <figure class="bento-media">
-              <img src="/media/bento/workbench.jpg" alt="Рабочий стол мастера с точным инструментом и платой консоли" loading="lazy" decoding="async" />
-              <figcaption class="bm-cap">ESD · фотоэтапы</figcaption>
+            <figure class="bento-media bento-stage-viewer" id="stage-viewer">
+              <img class="stage-img is-active" data-stage="1" src="/media/bento/stage-01.jpg" alt="Этап 01: приём и внешний осмотр Steam Deck на коврике" loading="lazy" decoding="async" />
+              <img class="stage-img" data-stage="2" src="/media/bento/stage-02.jpg" alt="Этап 02: диагностика и проверка платы Steam Deck" loading="lazy" decoding="async" />
+              <img class="stage-img" data-stage="3" src="/media/bento/stage-03.jpg" alt="Этап 03: работа с охлаждением и SSD M.2 2230" loading="lazy" decoding="async" />
+              <img class="stage-img" data-stage="4" src="/media/bento/stage-04.jpg" alt="Этап 04: собранная и проверенная консоль перед выдачей" loading="lazy" decoding="async" />
+              <figcaption class="bm-cap" id="stage-cap">01 · Приём и осмотр</figcaption>
             </figure>
             <div class="bento-tracker" aria-label="Этапы ведения заказа">
               <div class="bt-head">
                 <span class="bt-dot" aria-hidden="true"></span>
-                <span>ЭТАПЫ · 1:1</span>
+                <span>ЭТАПЫ · 1:1 · НАЖМИ</span>
               </div>
-              <ol class="bt-steps">
-                <li class="is-done">
-                  <span class="bt-idx">01</span>
-                  <div><strong>Приём и осмотр</strong><small>Фиксируем состояние</small></div>
-                </li>
-                <li class="is-done">
-                  <span class="bt-idx">02</span>
-                  <div><strong>Диагностика</strong><small>Смета до начала работ</small></div>
-                </li>
-                <li class="is-active">
-                  <span class="bt-idx">03</span>
-                  <div><strong>Работа и тест</strong><small>Чистка, монтаж, проверка</small></div>
+              <ol class="bt-steps" role="tablist" aria-label="Выбор этапа работы">
+                <li>
+                  <button type="button" class="bt-btn is-active" role="tab" aria-selected="true" data-stage="1" data-cap="01 · Приём и осмотр">
+                    <span class="bt-idx">01</span>
+                    <span><strong>Приём и осмотр</strong><small>Фиксируем состояние</small></span>
+                  </button>
                 </li>
                 <li>
-                  <span class="bt-idx">04</span>
-                  <div><strong>Выдача</strong><small>Отчёт и памятка</small></div>
+                  <button type="button" class="bt-btn" role="tab" aria-selected="false" data-stage="2" data-cap="02 · Диагностика и смета">
+                    <span class="bt-idx">02</span>
+                    <span><strong>Диагностика</strong><small>Смета до начала работ</small></span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="bt-btn" role="tab" aria-selected="false" data-stage="3" data-cap="03 · Работа и тест">
+                    <span class="bt-idx">03</span>
+                    <span><strong>Работа и тест</strong><small>Чистка, монтаж, проверка</small></span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="bt-btn" role="tab" aria-selected="false" data-stage="4" data-cap="04 · Выдача и памятка">
+                    <span class="bt-idx">04</span>
+                    <span><strong>Выдача</strong><small>Отчёт и памятка</small></span>
+                  </button>
                 </li>
               </ol>
             </div>
@@ -290,6 +301,32 @@ const brandsRow2 = ['AYN ODIN', 'RETROID POCKET', 'ANBERNIC', 'TRIMUI', 'MIYOO',
 </BaseLayout>
 
 <script>
+  // Clickable Bento stage tracker (switches stage photo + pill smoothly)
+  const stageBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.bt-btn[data-stage]'));
+  const stageImgs = Array.from(document.querySelectorAll<HTMLImageElement>('#stage-viewer .stage-img'));
+  const stageCap = document.getElementById('stage-cap');
+  if (stageBtns.length && stageImgs.length) {
+    const setStage = (num: string) => {
+      const targetNum = Number(num);
+      stageBtns.forEach((b) => {
+        const bn = Number(b.dataset.stage);
+        const active = bn === targetNum;
+        b.classList.toggle('is-active', active);
+        b.classList.toggle('is-done', bn < targetNum);
+        b.setAttribute('aria-selected', String(active));
+        if (active && stageCap && b.dataset.cap) stageCap.textContent = b.dataset.cap;
+      });
+      stageImgs.forEach((img) => {
+        img.classList.toggle('is-active', img.dataset.stage === num);
+      });
+    };
+    stageBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.stage) setStage(btn.dataset.stage);
+      });
+    });
+  }
+
   // Desktop: hover-only playback. Mobile/touch: auto-play the centered visible card as you swipe/scroll!
   const isTouchMode = window.matchMedia('(hover: none), (pointer: coarse)').matches;
   const slotVideos = Array.from(document.querySelectorAll<HTMLVideoElement>('video[data-hover-play]'));

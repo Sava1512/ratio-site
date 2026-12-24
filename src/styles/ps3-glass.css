@@ -683,23 +683,56 @@ html, body {
   flex-direction: column;
   gap: 10px;
 }
+.bento-stage-viewer .stage-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 360ms var(--ease), transform 520ms var(--ease);
+  pointer-events: none;
+}
+.bento-stage-viewer .stage-img.is-active {
+  opacity: 1;
+}
 .bt-steps li {
-  position: relative;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.bt-btn {
+  width: 100%;
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 6px 8px;
+  padding: 7px 8px;
+  text-align: left;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: inherit;
+  cursor: pointer;
+  transition: background 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease);
 }
-.bt-steps li.is-done {
-  border-color: rgba(var(--lime-rgb), 0.16);
+.bt-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(var(--lime-rgb), 0.3);
 }
-.bt-steps li.is-active {
-  background: linear-gradient(135deg, rgba(var(--lime-rgb), 0.16) 0%, rgba(126, 182, 255, 0.08) 100%);
-  border-color: rgba(var(--lime-rgb), 0.45);
-  box-shadow: 0 0 20px rgba(var(--lime-rgb), 0.12);
+.bt-btn.is-active {
+  background: linear-gradient(135deg, rgba(var(--lime-rgb), 0.18) 0%, rgba(126, 182, 255, 0.08) 100%);
+  border-color: rgba(var(--lime-rgb), 0.55);
+  box-shadow: 0 0 20px rgba(var(--lime-rgb), 0.14);
+}
+.bt-btn.is-active .bt-idx {
+  color: #031512;
+  background: var(--lime);
+  border-color: var(--lime);
+}
+.bt-btn.is-done .bt-idx {
+  color: var(--lime);
+  border-color: rgba(var(--lime-rgb), 0.32);
+  background: rgba(var(--lime-rgb), 0.1);
 }
 .bt-idx {
   flex-shrink: 0;
