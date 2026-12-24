@@ -649,10 +649,10 @@ html, body {
 .bento-tracker {
   border-radius: 18px;
   aspect-ratio: 4 / 5;
-  padding: 15px 14px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: 12px;
   background:
     radial-gradient(ellipse 80% 50% at 20% 0%, rgba(var(--lime-rgb), 0.12), transparent 70%),
     linear-gradient(160deg, rgba(255, 255, 255, 0.06) 0%, rgba(4, 10, 18, 0.64) 100%);
@@ -663,6 +663,7 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  flex-shrink: 0;
   font-family: var(--mono);
   font-size: 9.5px;
   letter-spacing: 0.1em;
@@ -679,9 +680,11 @@ html, body {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex: 1;
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-height: 0;
 }
 .bento-stage-viewer .stage-img {
   position: absolute;
@@ -700,15 +703,18 @@ html, body {
   padding: 0;
   background: none;
   border: 0;
+  display: flex;
+  min-height: 0;
 }
 .bt-btn {
   width: 100%;
+  height: 100%;
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 7px 8px;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 11px;
   text-align: left;
-  border-radius: 12px;
+  border-radius: 13px;
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(255, 255, 255, 0.07);
   color: inherit;
