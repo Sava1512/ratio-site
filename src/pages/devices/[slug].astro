@@ -1,4 +1,6 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { devices, services, deviceGroups, siteConfig } from '../../data/catalog';
@@ -10,80 +12,137 @@ export function getStaticPaths() {
   }));
 }
 
+const slotMap: Record<string, string> = {
+  'steam-deck': 'x86-handheld',
+  'rog-ally': 'x86-handheld',
+  'legion-go': 'x86-handheld',
+  'msi-claw': 'x86-handheld',
+  'gpd': 'gpd',
+  'ayaneo': 'ayaneo',
+  'retroid-pocket': 'android',
+  'ayn-odin': 'android',
+  'anbernic': 'linux',
+  'trimui-miyoo': 'linux',
+  'nintendo-switch': 'switch',
+  'nintendo-3ds': 'n3ds',
+  'ps-vita': 'vita'
+};
+
 const { device } = Astro.props;
 const devServices = services.filter((s) => s.deviceSlugs.includes(device.slug));
 const relatedCases = (await getCollection('journal')).filter((j) => j.data.deviceSlug === device.slug);
+const preferredSlot = slotMap[device.slug] || 'x86-handheld';
+const hasDedicatedVideo = fs.existsSync(path.resolve(process.cwd(), 'public/media/slots', `${preferredSlot}.mp4`));
+const slotId = hasDedicatedVideo ? preferredSlot : 'x86-handheld';
+const videoSrc = `/media/slots/${slotId}.mp4`;
+const hasRemote = devServices.some((s) => s.remote);
 const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent(`Здравствуйте! Интересует обслуживание / настройка ${device.name}.`)}`;
 ---
 <BaseLayout
   title={`${device.name} — ремонт, апгрейд и настройка в СПб и удалённо`}
   description={device.summary}
 >
-  <section class="page-shell">
+  <section class="dev-page-hero">
     <div class="wrap">
-      <div class="bread">
+      <div class="bread dev-bread">
         <a href="/">RATIO</a><span>/</span><a href="/devices/">устройства</a><span>/</span><span>{device.slug}</span>
       </div>
-      <span class="page-kicker">{deviceGroups[device.group]}</span>
-      <h1 class="page-h1">{device.name}</h1>
-      <p class="page-lead">{device.summary}</p>
 
-      <div class="two-col">
-        <div class="block-rule">
-          <h3>РЕВИЗИИ И МОДИФИКАЦИИ</h3>
-          <ul style="padding-left:18px;margin:0;line-height:1.8;">
-            {device.revisions.map((rev) => <li>{rev}</li>)}
-          </ul>
+      <div class="dev-hero-card spotlight-surface" data-reveal>
+        <div class="dev-hero-copy">
+          <span class="sp-kicker">{deviceGroups[device.group]}</span>
+          <h1 class="dev-h1">{device.name}</h1>
+          <p class="dev-lead">{device.summary}</p>
+          <div class="sp-chips-row">
+            <span class="sp-fact">Очно · СПб</span>
+            {hasRemote && <span class="sp-fact">Онлайн · вся РФ</span>}
+            <span class="sp-fact">Любые модели</span>
+          </div>
+          <div class="btn-row">
+            <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="pill-lime">Обсудить {device.shortName} →</a>
+            <a href="#dev-prices" class="pill-glass">Цены ниже ↓</a>
+          </div>
         </div>
-        <div class="block-rule">
-          <h3>ТИПОВЫЕ ЗАДАЧИ</h3>
-          <ul style="padding-left:18px;margin:0;line-height:1.8;">
-            {device.typicalTasks.map((t) => <li>{t}</li>)}
-          </ul>
+
+        <div class="console-slot dev-video-card has-video" aria-label={`Превью ${device.name}`}>
+          <video class="slot-video" data-slot-id={slotId} data-hover-play muted loop playsinline preload="auto" aria-hidden="true">
+            <source src={videoSrc} type="video/mp4" />
+          </video>
+          <div class="cs-head">
+            <div class="cs-name">{device.shortName}</div>
+            <span class="cs-pill">{hasRemote ? 'СПБ / РФ' : 'СПБ'}</span>
+          </div>
+          <div class="cs-empty-foot">
+            <span>RATIO</span>
+            <span>навести →</span>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="page-ice-band">
+  <section class="sec" style="padding-top: 16px;">
     <div class="wrap">
-      <h2 class="display" style="font-size:clamp(22px,2.8vw,34px);margin:0 0 20px;letter-spacing:-0.03em;">
-        Услуги и цены для {device.shortName}
-      </h2>
-      <div class="rule-list">
+      <article class="dev-glass-panel" data-reveal>
+        <span class="dg-kicker">Частые запросы</span>
+        <h3>Типовые задачи для {device.shortName}</h3>
+        <ul class="dev-task-list dev-task-grid">
+          {device.typicalTasks.map((t) => (
+            <li><span class="chk-icon">✓</span><span>{t}</span></li>
+          ))}
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec" id="dev-prices" style="padding-top: 8px;">
+    <div class="wrap">
+      <div class="dg-head" data-reveal>
+        <span class="dg-kicker">Сервисная карта</span>
+        <h2 class="sec-h2" style="margin:0;">Услуги и цены для {device.shortName}</h2>
+      </div>
+
+      <div class="dev-ledger spotlight-surface" data-reveal>
         {devServices.map((s) => (
-          <a href={`/services/${device.slug}/${s.slug}/`} class="rule-item">
-            <div>
+          <a href={`/services/${device.slug}/${s.slug}/`} class="dl-row">
+            <div class="dl-main">
               <h3>{s.name}</h3>
               <p>{s.summary}</p>
             </div>
-            <div class="mono" style="text-align:right;">
-              <div class="lime" style="font-size:15px;font-weight:600;">{s.priceLabel}</div>
-              <div class="muted" style="font-size:11px;">{s.term} · {s.remote ? 'очно / удалённо' : 'очно · СПб'}</div>
+            <div class="dl-meta">
+              <span class="dl-price">{s.priceLabel}</span>
+              <span class="dl-term">{s.term} · {s.remote ? 'очно / онлайн' : 'очно · СПб'}</span>
             </div>
+            <span class="dl-arr" aria-hidden="true">→</span>
           </a>
         ))}
       </div>
 
-      <div class="btn-row" style="margin-top:28px;">
-        <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="btn btn-solid">Написать в Telegram ↗</a>
-        {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Профиль Авито ↗</a>}
+      <div class="btn-row" style="margin-top: 26px;">
+        <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="pill-lime">Записаться по {device.shortName} →</a>
+        <a href="/devices/" class="pill-glass">← Все устройства</a>
       </div>
     </div>
   </section>
 
   {relatedCases.length > 0 && (
-    <section class="page-dark-band">
+    <section class="sec" style="padding-top: 8px;">
       <div class="wrap">
-        <span class="page-kicker">КЕЙСЫ ИЗ ЖУРНАЛА</span>
-        <div class="rule-list">
+        <div class="dg-head" data-reveal>
+          <span class="dg-kicker">Журнал работ</span>
+          <h2 class="sec-h2" style="margin:0;font-size:clamp(22px,2.8vw,32px);">Выполненные кейсы</h2>
+        </div>
+
+        <div class="dev-cases-grid" data-reveal>
           {relatedCases.map((c) => (
-            <a href={`/journal/${c.id}/`} class="rule-item">
-              <div>
-                <h3>{c.data.id} — {c.data.title}</h3>
-                <p>{c.data.task}</p>
+            <a href={`/journal/${c.id}/`} class="dg-card spotlight-surface">
+              <div class="dg-card-top">
+                <span class="pc-scope">{c.data.id}</span>
+                <span class="dl-price" style="font-size:13px;">{c.data.cost}</span>
               </div>
-              <span class="mono lime" style="font-size:13px;">{c.data.cost} ↗</span>
+              <h3 style="margin:10px 0 6px;font-size:17px;">{c.data.title}</h3>
+              <p class="dg-revs">{c.data.task}</p>
+              <span class="dg-foot">Открыть разбор →</span>
             </a>
           ))}
         </div>
@@ -91,3 +150,25 @@ const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent(`Здравс
     </section>
   )}
 </BaseLayout>
+
+<script>
+  const isTouch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  const v = document.querySelector<HTMLVideoElement>('.dev-video-card video[data-hover-play]');
+  const card = v?.closest('.dev-video-card');
+  if (v && card) {
+    const setup = () => {
+      v.playbackRate = v.duration > 5.5 ? 1.8 : 1.0;
+      try { if (v.paused && v.currentTime < 0.04) v.currentTime = 0.04; } catch {}
+    };
+    if (v.readyState >= 1) setup();
+    else v.addEventListener('loadedmetadata', setup, { once: true });
+
+    if (!isTouch) {
+      card.addEventListener('mouseenter', () => { card.classList.add('is-playing'); v.play().catch(() => {}); });
+      card.addEventListener('mouseleave', () => { card.classList.remove('is-playing'); v.pause(); try { v.currentTime = 0.04; } catch {} });
+    } else {
+      card.classList.add('is-playing');
+      v.play().catch(() => {});
+    }
+  }
+</script>

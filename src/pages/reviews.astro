@@ -6,16 +6,21 @@ import { siteConfig } from '../data/catalog';
   title="Отзывы клиентов"
   description="Подтверждённые отзывы клиентов о настройке и ремонте портативных консолей."
 >
-  <section class="page-shell">
+  <section class="dev-page-hero">
     <div class="wrap">
-      <span class="page-kicker">/REVIEWS/ · ПОДТВЕРЖДЁННАЯ РЕПУТАЦИЯ</span>
-      <h1 class="page-h1">Отзывы</h1>
-      <p class="page-lead">
-        Мы не публикуем выдуманные цитаты. {siteConfig.avitoUrl ? 'Все подтверждённые отзывы о реальных заказах доступны в профиле на Авито.' : 'Реальные примеры выполненных работ доступны в журнале мастерской.'}
+      <div class="bread dev-bread">
+        <a href="/">RATIO</a><span>/</span><span>отзывы</span>
+      </div>
+      <span class="wm-kicker">Подтверждённая репутация</span>
+      <h1 class="dev-h1">Отзывы</h1>
+      <p class="dev-lead">
+        Мы не публикуем выдуманные цитаты. {siteConfig.avitoUrl ? 'Все подтверждённые отзывы о реальных заказах доступны в профиле на Авито.' : 'Реальные примеры выполненных работ и порядок проверки доступны в журнале мастерской.'}
       </p>
-      <div class="btn-row">
-        {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="btn btn-solid">Открыть отзывы на Авито ↗</a>}
-        <a href="/journal/" class="btn btn-ghost">Смотреть журнал работ</a>
+
+      <div class="btn-row" style="margin-top:28px;">
+        {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="pill-lime">Открыть отзывы на Авито ↗</a>}
+        <a href="/journal/" class="pill-lime">Смотреть журнал работ →</a>
+        <a href="/devices/" class="pill-glass">Каталог устройств</a>
       </div>
     </div>
   </section>

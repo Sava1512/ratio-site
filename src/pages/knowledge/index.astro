@@ -8,22 +8,33 @@ const articles = (await getCollection('knowledge')).sort((a, b) => b.data.date.l
   title="База знаний — технические статьи и инструкции"
   description="Инженерные заметки и практические инструкции RATIO по Steam Deck, NVMe-накопителям, Dual-boot и портативным консолям."
 >
-  <section class="page-shell">
+  <section class="dev-page-hero">
     <div class="wrap">
-      <span class="page-kicker">/KNOWLEDGE/ · ТЕХНИЧЕСКИЕ МАТЕРИАЛЫ</span>
-      <h1 class="page-h1">База знаний</h1>
-      <p class="page-lead">
+      <div class="bread dev-bread">
+        <a href="/">RATIO</a><span>/</span><span>база знаний</span>
+      </div>
+      <span class="wm-kicker">Технические материалы</span>
+      <h1 class="dev-h1">База <span class="lime">знаний</span></h1>
+      <p class="dev-lead">
         Короткие практические заметки без воды — чтобы владельцы консолей понимали устройство техники и критерии выбора.
       </p>
-      <div class="rule-list">
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:16px;">
+    <div class="wrap">
+      <div class="dev-ledger spotlight-surface" data-reveal>
         {articles.map((a) => (
-          <a href={`/knowledge/${a.id}/`} class="rule-item">
-            <div>
-              <div class="mono cobalt" style="font-size:11px;margin-bottom:4px;">{a.data.code} · {a.data.category}</div>
+          <a href={`/knowledge/${a.id}/`} class="dl-row">
+            <div class="dl-main">
+              <div class="dg-kicker" style="margin-bottom:4px;">{a.data.code} · {a.data.category}</div>
               <h3>{a.data.title}</h3>
               <p>{a.data.description}</p>
             </div>
-            <span class="mono muted" style="font-size:11px;">{a.data.readTime} ↗</span>
+            <div class="dl-meta">
+              <span class="dl-term">{a.data.readTime}</span>
+            </div>
+            <span class="dl-arr" aria-hidden="true">→</span>
           </a>
         ))}
       </div>

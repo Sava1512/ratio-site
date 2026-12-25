@@ -11,6 +11,16 @@ export default defineConfig({
   trailingSlash: 'always',
   compressHTML: true,
   integrations: [sitemap()],
+  vite: {
+    server: {
+      fs: {
+        allow: [
+          'C:/Projects/SEO_Avito/site_video_lab',
+          'C:/Projects/SEO_Avito/ratio-site/node_modules'
+        ]
+      }
+    }
+  },
   build: {
     format: 'directory'
   }

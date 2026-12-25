@@ -23,26 +23,24 @@ export interface DeviceItem {
   name: string;
   shortName: string;
   group: DeviceGroup;
-  priority?: boolean;
   summary: string;
   revisions: string[];
   typicalTasks: string[];
 }
 
 export const deviceGroups: Record<DeviceGroup, string> = {
-  primary: 'Основное направление',
-  handheld: 'Портативные Android- и Linux-консоли',
-  other: 'Другие системы'
+  primary: 'x86-консоли (SteamOS / Windows)',
+  handheld: 'Android- и Linux-консоли',
+  other: 'Nintendo и Sony'
 };
 
 export const devices: DeviceItem[] = [
   {
     slug: 'steam-deck',
-    name: 'Steam Deck LCD / OLED',
+    name: 'Steam Deck',
     shortName: 'Steam Deck',
     group: 'primary',
-    priority: true,
-    summary: 'Главный фокус мастерской: апгрейд SSD, Dual-boot SteamOS и Windows 11, замена АКБ, ТО охлаждения, стики, диагностика и дистанционная настройка.',
+    summary: 'Апгрейд SSD, Dual-boot SteamOS и Windows 11, замена АКБ, ТО охлаждения, стики, диагностика и дистанционная настройка.',
     revisions: ['LCD 64 / 256 / 512 GB', 'OLED 512 GB / 1 TB'],
     typicalTasks: ['Windows / Dual-boot', 'Замена SSD до 1–2 ТБ', 'Замена аккумулятора', 'Дистанционная настройка ПО']
   },
@@ -74,13 +72,22 @@ export const devices: DeviceItem[] = [
     typicalTasks: ['Оптимизация Windows', 'ТО охлаждения']
   },
   {
-    slug: 'gpd-ayaneo',
-    name: 'GPD / AYANEO',
-    shortName: 'GPD / AYANEO',
+    slug: 'gpd',
+    name: 'GPD',
+    shortName: 'GPD',
     group: 'primary',
-    summary: 'Индивидуальная настройка портативных x86-систем, перенос систем, замена накопителей и аккуратный ремонт.',
-    revisions: ['GPD Win серия', 'AYANEO серия'],
-    typicalTasks: ['Настройка Windows / SteamOS', 'Замена SSD', 'Диагностика']
+    summary: 'Настройка Windows и SteamOS/Bazzite, драйверы, перенос систем, замена накопителей и аккуратный ремонт всех моделей GPD.',
+    revisions: ['Все модели GPD Win'],
+    typicalTasks: ['Настройка Windows / SteamOS', 'Замена SSD', 'ТО охлаждения и ремонт']
+  },
+  {
+    slug: 'ayaneo',
+    name: 'AYANEO',
+    shortName: 'AYANEO',
+    group: 'primary',
+    summary: 'Индивидуальная настройка Windows- и Android-консолей AYANEO, драйверы, перенос систем, апгрейд накопителя и обслуживание.',
+    revisions: ['Все модели AYANEO'],
+    typicalTasks: ['Настройка Windows / Android', 'Замена SSD', 'Диагностика и ТО']
   },
   {
     slug: 'retroid-pocket',
@@ -88,7 +95,7 @@ export const devices: DeviceItem[] = [
     shortName: 'Retroid Pocket',
     group: 'handheld',
     summary: 'Настройка единой оболочки (Daijisho / ES-DE), эмуляторов, профилей управления и оптимизация под Android.',
-    revisions: ['RP3+', 'RP4 / RP4 Pro', 'RP5'],
+    revisions: ['Все модели Retroid'],
     typicalTasks: ['Дистанционная настройка', 'Библиотеки и лаунчер']
   },
   {
@@ -96,17 +103,17 @@ export const devices: DeviceItem[] = [
     name: 'Anbernic',
     shortName: 'Anbernic',
     group: 'handheld',
-    summary: 'Подбор и установка кастомных прошивок (muOS / Knulli / Onion-совместимые), настройка карт памяти и эмуляторов.',
-    revisions: ['Linux-серия XX', 'Android-серия RG'],
-    typicalTasks: ['Прошивка и настройка', 'Дистанционное сопровождение']
+    summary: 'Подбор и настройка стабильных оболочек (muOS / Knulli / ES-DE), разметка карт памяти и оптимизация эмуляторов.',
+    revisions: ['Все серии XX и RG'],
+    typicalTasks: ['Настройка ОС и карт памяти', 'Дистанционное сопровождение']
   },
   {
     slug: 'ayn-odin',
     name: 'AYN Odin',
     shortName: 'AYN Odin',
     group: 'handheld',
-    summary: 'Тонкая настройка Android-оболочек, эмуляторов, шейдеров и раскладок управления под конкретную ревизию.',
-    revisions: ['Odin', 'Odin 2 / Mini / Portal'],
+    summary: 'Тонкая настройка Android-оболочек, эмуляторов, шейдеров и раскладок управления для любых моделей AYN.',
+    revisions: ['Все модели AYN Odin'],
     typicalTasks: ['Настройка эмуляторов', 'Удалённая настройка']
   },
   {
@@ -114,9 +121,9 @@ export const devices: DeviceItem[] = [
     name: 'TrimUI / Miyoo',
     shortName: 'TrimUI / Miyoo',
     group: 'handheld',
-    summary: 'Замена стоковых карт памяти на надёжные, установка чистых прошивок и структурирование библиотек.',
-    revisions: ['Miyoo Mini / Plus', 'TrimUI Smart Pro / Brick'],
-    typicalTasks: ['Чистая прошивка', 'Настройка библиотеки']
+    summary: 'Замена стоковых карт памяти на надёжные, установка чистых оболочек и аккуратное структурирование библиотек.',
+    revisions: ['Все модели TrimUI и Miyoo'],
+    typicalTasks: ['Чистая настройка ОС', 'Настройка библиотеки']
   },
   {
     slug: 'nintendo-switch',
@@ -179,7 +186,7 @@ export const services: ServiceItem[] = [
   {
     id: 'windows',
     slug: 'windows',
-    deviceSlugs: ['steam-deck', 'rog-ally', 'legion-go', 'msi-claw', 'gpd-ayaneo'],
+    deviceSlugs: ['steam-deck', 'rog-ally', 'legion-go', 'msi-claw', 'gpd', 'ayaneo'],
     name: 'Установка Windows / Dual-boot',
     shortName: 'Windows / Dual-boot',
     priceModel: 'fixed',
@@ -190,7 +197,7 @@ export const services: ServiceItem[] = [
     summary: 'Разметка накопителя, чистая установка Windows 11 рядом со SteamOS, драйверы APU/звука/Wi-Fi и проверка работы управления.',
     result: 'Две независимые системы с удобным меню выбора при включении и проверенным выходом из сна.',
     steps: [
-      'Проверка ревизии, BIOS и свободного пространства накопителя',
+      'Проверка модели, BIOS и свободного пространства накопителя',
       'Безопасная разметка SSD под вторую ОС',
       'Установка Windows 11 и актуальных драйверов',
       'Настройка контроллера, звука, Wi-Fi и загрузочного меню',
@@ -206,7 +213,7 @@ export const services: ServiceItem[] = [
   {
     id: 'ssd-upgrade',
     slug: 'ssd-upgrade',
-    deviceSlugs: ['steam-deck', 'rog-ally', 'legion-go', 'gpd-ayaneo'],
+    deviceSlugs: ['steam-deck', 'rog-ally', 'legion-go', 'gpd', 'ayaneo'],
     name: 'Замена SSD (апгрейд памяти)',
     shortName: 'Замена SSD',
     priceModel: 'example',
@@ -250,7 +257,7 @@ export const services: ServiceItem[] = [
       'Проверка тока заряда и автономности под нагрузкой'
     ],
     factors: [
-      'Сложность демонтажа конкретной ревизии',
+      'Сложность демонтажа конкретной модели',
       'Необходимость сопутствующего ТО охлаждения'
     ],
     partsNote: 'Новый аккумулятор оплачивается отдельно.'
@@ -258,7 +265,7 @@ export const services: ServiceItem[] = [
   {
     id: 'remote-setup',
     slug: 'remote-setup',
-    deviceSlugs: ['steam-deck', 'rog-ally', 'legion-go', 'msi-claw', 'gpd-ayaneo', 'retroid-pocket', 'anbernic', 'ayn-odin', 'trimui-miyoo', 'nintendo-switch', 'nintendo-3ds', 'ps-vita'],
+    deviceSlugs: ['steam-deck', 'rog-ally', 'legion-go', 'msi-claw', 'gpd', 'ayaneo', 'retroid-pocket', 'anbernic', 'ayn-odin', 'trimui-miyoo', 'nintendo-switch', 'nintendo-3ds', 'ps-vita'],
     name: 'Дистанционная программная настройка',
     shortName: 'Удалённая настройка',
     priceModel: 'from',
@@ -283,7 +290,7 @@ export const services: ServiceItem[] = [
   {
     id: 'cooling-to',
     slug: 'cooling-service',
-    deviceSlugs: ['steam-deck', 'rog-ally', 'legion-go', 'msi-claw', 'gpd-ayaneo', 'nintendo-switch'],
+    deviceSlugs: ['steam-deck', 'rog-ally', 'legion-go', 'msi-claw', 'gpd', 'ayaneo', 'nintendo-switch'],
     name: 'ТО охлаждения и чистка',
     shortName: 'ТО охлаждения',
     priceModel: 'fixed',
@@ -305,7 +312,7 @@ export const services: ServiceItem[] = [
   {
     id: 'diagnostics',
     slug: 'diagnostics',
-    deviceSlugs: ['steam-deck', 'rog-ally', 'legion-go', 'msi-claw', 'gpd-ayaneo', 'retroid-pocket', 'anbernic', 'ayn-odin', 'trimui-miyoo', 'nintendo-switch', 'nintendo-3ds', 'ps-vita'],
+    deviceSlugs: ['steam-deck', 'rog-ally', 'legion-go', 'msi-claw', 'gpd', 'ayaneo', 'retroid-pocket', 'anbernic', 'ayn-odin', 'trimui-miyoo', 'nintendo-switch', 'nintendo-3ds', 'ps-vita'],
     name: 'Диагностика и сложный ремонт',
     shortName: 'Диагностика / ремонт',
     priceModel: 'custom',

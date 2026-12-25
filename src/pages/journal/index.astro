@@ -1,39 +1,45 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import FloatingCaseList from '../../components/FloatingCaseList.astro';
 
-const cases = (await getCollection('journal'))
-  .sort((a, b) => b.data.date.localeCompare(a.data.date))
-  .map((e) => ({
-    slug: e.id,
-    id: e.data.id,
-    title: e.data.title,
-    device: e.data.device,
-    format: e.data.format,
-    duration: e.data.duration,
-    cost: e.data.cost,
-    initialState: e.data.initialState,
-    photoSlot: e.data.photoSlot
-  }));
+const cases = (await getCollection('journal')).sort((a, b) => b.data.date.localeCompare(a.data.date));
 ---
 <BaseLayout
   title="Журнал мастерской — выполненные заказы"
-  description="Инженерные кейсы RATIO: устройство, ревизия, задача, диагностика, выполненные работы, срок и фактическая стоимость."
+  description="Инженерные кейсы RATIO: устройство, задача, диагностика, выполненные работы, срок и фактическая стоимость."
 >
-  <section class="page-shell" style="padding-bottom:32px;">
+  <section class="dev-page-hero">
     <div class="wrap">
-      <span class="page-kicker">/JOURNAL/ · РЕЕСТР РАБОТ</span>
-      <h1 class="page-h1">Журнал мастерской</h1>
-      <p class="page-lead" style="margin-bottom:0;">
-        Каждая выполненная работа публикуется отдельной записью без персональных данных клиента.
+      <div class="bread dev-bread">
+        <a href="/">RATIO</a><span>/</span><span>журнал</span>
+      </div>
+      <span class="wm-kicker">Реестр работ</span>
+      <h1 class="dev-h1">Журнал <span class="lime">мастерской</span></h1>
+      <p class="dev-lead">
+        Каждая выполненная работа публикуется отдельной записью без персональных данных клиента — с составом работ, сроком и стоимостью.
       </p>
     </div>
   </section>
 
-  <section class="page-dark-band" style="padding-block:24px 72px;">
+  <section class="sec" style="padding-top:16px;">
     <div class="wrap">
-      <FloatingCaseList cases={cases} />
+      <div class="dg-grid" data-reveal>
+        {cases.map((c) => (
+          <a href={`/journal/${c.id}/`} class="dg-card spotlight-surface">
+            <div class="dg-card-top">
+              <span class="pc-scope">{c.data.id} · {c.data.format}</span>
+              <span class="dl-price" style="font-size:13px;">{c.data.cost}</span>
+            </div>
+            <h3 style="margin:6px 0 4px;font-size:17px;line-height:1.3;">{c.data.title}</h3>
+            <p class="dg-revs">{c.data.initialState}</p>
+            <div class="dg-tasks">
+              <span>{c.data.device}</span>
+              <span>{c.data.duration}</span>
+            </div>
+            <span class="dg-foot">Открыть разбор →</span>
+          </a>
+        ))}
+      </div>
     </div>
   </section>
 </BaseLayout>

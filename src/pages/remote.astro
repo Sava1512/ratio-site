@@ -7,35 +7,77 @@ const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравс
 ---
 <BaseLayout
   title="Дистанционная настройка портативных консолей по всей России"
-  description="Онлайн-настройка Steam Deck, ROG Ally, Legion Go, Retroid Pocket и Anbernic без пересылки устройства: Windows/Dual-boot, эмуляторы, оптимизация."
+  description="Онлайн-настройка Steam Deck, ROG Ally, Legion Go, GPD, AYANEO, Retroid Pocket, AYN Odin и Anbernic без пересылки устройства."
 >
-  <section class="page-shell">
+  <section class="dev-page-hero">
     <div class="wrap">
-      <span class="page-kicker">/REMOTE/ · ВСЯ РОССИЯ</span>
-      <h1 class="page-h1">Дистанционная настройка</h1>
-      <p class="page-lead">
+      <div class="bread dev-bread">
+        <a href="/">RATIO</a><span>/</span><span>удалённо</span>
+      </div>
+      <span class="wm-kicker">Онлайн · вся Россия</span>
+      <h1 class="dev-h1">Дистанционная <span class="lime">настройка</span></h1>
+      <p class="dev-lead">
         Программные задачи не требуют пересылки консоли в Санкт-Петербург. Работаем онлайн в удобное время —
-        с понятным чек-листом, проверкой результата и поддержкой после настройки.
+        с понятным чек-листом, проверкой результата и оплатой после проверки.
       </p>
+      <div class="btn-row" style="margin-top:24px;">
+        <a href="/#remote" class="pill-lime">Собрать заявку в пульте →</a>
+        <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="pill-glass">Написать в Telegram</a>
+      </div>
     </div>
   </section>
 
-  <section class="page-ice-band">
+  <section class="sec" style="padding-top:16px;">
     <div class="wrap">
-      <div class="rule-list" style="margin-bottom:28px;">
+      <div class="dg-head" data-reveal>
+        <span class="dg-kicker">Как это работает</span>
+        <h2 class="sec-h2" style="margin:0;font-size:clamp(22px,2.8vw,32px);">4 шага без пересылки</h2>
+      </div>
+      <div class="inner-four-grid" data-reveal>
+        <article class="dev-glass-panel">
+          <span class="step-num">01</span>
+          <h3>Заявка</h3>
+          <p class="dg-revs">Пишете модель и задачу в Telegram — согласуем состав работ, срок и цену до старта.</p>
+        </article>
+        <article class="dev-glass-panel">
+          <span class="step-num">02</span>
+          <h3>Подготовка</h3>
+          <p class="dg-revs">Подскажем, что заранее скачать или зарядить. Никаких лишних действий.</p>
+        </article>
+        <article class="dev-glass-panel">
+          <span class="step-num">03</span>
+          <h3>Сессия</h3>
+          <p class="dg-revs">SteamOS / Windows — AnyDesk или RustDesk. Android / Linux — по шагам через ПК и Telegram.</p>
+        </article>
+        <article class="dev-glass-panel">
+          <span class="step-num">04</span>
+          <h3>Проверка</h3>
+          <p class="dg-revs">Тестируем результат вместе, передаём короткую памятку. Оплата после проверки.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:8px;">
+    <div class="wrap">
+      <div class="dg-head" data-reveal>
+        <span class="dg-kicker">Доступно онлайн</span>
+        <h2 class="sec-h2" style="margin:0;font-size:clamp(22px,2.8vw,32px);">Форматы и стоимость</h2>
+      </div>
+      <div class="dev-ledger spotlight-surface" data-reveal>
         {remoteServices.map((s) => (
-          <div class="rule-item">
-            <div>
+          <a href={`/services/${s.deviceSlugs[0]}/${s.slug}/`} class="dl-row">
+            <div class="dl-main">
               <h3>{s.name}</h3>
               <p>{s.summary}</p>
             </div>
-            <div class="mono lime" style="font-size:15px;font-weight:600;">{s.priceLabel}</div>
-          </div>
+            <div class="dl-meta">
+              <span class="dl-price">{s.priceLabel}</span>
+              <span class="dl-term">{s.term} · онлайн</span>
+            </div>
+            <span class="dl-arr" aria-hidden="true">→</span>
+          </a>
         ))}
-      </div>
-      <div class="btn-row">
-        <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="btn btn-solid">Записаться в Telegram ↗</a>
-        {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Авито ↗</a>}
       </div>
     </div>
   </section>

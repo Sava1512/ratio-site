@@ -7,46 +7,56 @@ const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравс
   title="Контакты, доставка и порядок передачи техники"
   description="Связь с мастером RATIO в Telegram и на Авито, очный приём в Санкт-Петербурге и дистанционная работа по всей России."
 >
-  <section class="page-shell">
+  <section class="dev-page-hero">
     <div class="wrap">
-      <span class="page-kicker">/CONTACTS/ · СВЯЗЬ</span>
-      <h1 class="page-h1">Контакты</h1>
-      <p class="page-lead">
-        Быстрее всего обсудить задачу в Telegram — сразу напишите модель, ревизию и симптомы.
+      <div class="bread dev-bread">
+        <a href="/">RATIO</a><span>/</span><span>контакты</span>
+      </div>
+      <span class="wm-kicker">Прямая связь</span>
+      <h1 class="dev-h1">Контакты</h1>
+      <p class="dev-lead">
+        Быстрее всего обсудить задачу в Telegram — напишите модель и пару слов о симптомах или задаче.
       </p>
+    </div>
+  </section>
 
-      <div class="three-col" style="margin-bottom:36px;">
-        <div class="block-rule">
-          <h3>ПРЯМАЯ СВЯЗЬ</h3>
-          <div class="mono" style="margin-bottom:8px;">Telegram: {siteConfig.telegramHandle}</div>
-          {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="text-link cobalt">Профиль Авито ↗</a>}
-        </div>
-        <div class="block-rule">
-          <h3>ГЕОГРАФИЯ</h3>
-          <div>Очно: {siteConfig.city}</div>
-          <div class="muted" style="font-size:13px;margin-top:4px;">Удалённо (ПО): вся Россия</div>
-        </div>
-        <div class="block-rule">
-          <h3>СТАТУС ПРИЁМА</h3>
-          <div class={siteConfig.intakePaused ? 'oxide mono' : 'cobalt mono'}>
-            {siteConfig.intakePaused ? '■ Очный приём на паузе' : '■ Приём заказов открыт'}
-          </div>
-        </div>
+  <section class="sec" style="padding-top:16px;">
+    <div class="wrap">
+      <div class="dg-grid" style="margin-bottom:24px;" data-reveal>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Мессенджер</span>
+          <h3>Прямая связь</h3>
+          <p class="mono" style="margin:0 0 10px;color:#fff;">Telegram: {siteConfig.telegramHandle}</p>
+          {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="pr-case-link">Профиль Авито ↗</a>}
+        </article>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Локация</span>
+          <h3>География</h3>
+          <p style="margin:0 0 6px;color:#fff;">Очно: {siteConfig.city}</p>
+          <p class="dg-revs">Удалённо (ПО): вся Россия</p>
+        </article>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Статус</span>
+          <h3>Приём заказов</h3>
+          <p class="mono" style={`margin:0;font-weight:600;color:${siteConfig.intakePaused ? '#ffb4a1' : 'var(--lime)'};`}>
+            {siteConfig.intakePaused ? '● Очный приём на паузе' : '● Приём заказов открыт'}
+          </p>
+        </article>
       </div>
 
-      <div class="block-rule prose">
-        <h3>ПОРЯДОК ПЕРЕДАЧИ ТЕХНИКИ</h3>
-        <ol style="padding-left:18px;margin:0;line-height:1.8;">
-          <li>Пишете в Telegram модель, ревизию и задачу.</li>
-          <li>Предварительно оцениваем срок, стоимость работы и необходимость запчастей.</li>
-          <li>Передача очно в Санкт-Петербурге, доставка по согласованию или онлайн-сессия для программных задач.</li>
-          <li>Диагностика, фотофиксация ключевых этапов, проверка и выдача.</li>
+      <article class="dev-glass-panel spotlight-surface" data-reveal>
+        <span class="dg-kicker">Порядок работы</span>
+        <h3>Как передаётся техника</h3>
+        <ol class="inner-ol">
+          <li>Пишете в Telegram модель и задачу — без лишних анкет.</li>
+          <li>Согласуем ориентир срока, стоимость работы и необходимость запчастей.</li>
+          <li>Передача очно в Санкт-Петербурге, пересылка по согласованию или онлайн-сессия для ПО.</li>
+          <li>Диагностика, фотофиксация ключевых этапов, совместная проверка и оплата.</li>
         </ol>
-      </div>
-
-      <div class="btn-row" style="margin-top:32px;">
-        <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="btn btn-solid">Написать в Telegram ↗</a>
-      </div>
+        <div class="btn-row" style="margin-top:24px;">
+          <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="pill-lime">Написать в Telegram →</a>
+        </div>
+      </article>
     </div>
   </section>
 </BaseLayout>

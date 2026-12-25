@@ -1,32 +1,49 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../data/catalog';
+const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравствуйте! Пишу с сайта RATIO. Есть вопрос по обслуживанию консоли.')}`;
 ---
 <BaseLayout
   title="О мастере — компетенции, оборудование и подход"
   description="Частный специалист по портативным игровым системам в Санкт-Петербурге: индивидуальный подход, честная смета и документальная фотофиксация процесса."
 >
-  <section class="page-shell">
+  <section class="dev-page-hero">
     <div class="wrap">
-      <span class="page-kicker">/ABOUT/ · ИСПОЛНИТЕЛЬ</span>
-      <h1 class="page-h1">Один мастер вместо сервиса на потоке</h1>
-      <p class="page-lead">
+      <div class="bread dev-bread">
+        <a href="/">RATIO</a><span>/</span><span>о нас</span>
+      </div>
+      <span class="wm-kicker">Исполнитель</span>
+      <h1 class="dev-h1">Один мастер вместо сервиса на потоке</h1>
+      <p class="dev-lead">
         Каждое устройство проходит через одни руки: диагностика, согласование цены до начала работ, аккуратная сборка и проверка.
       </p>
-      <div class="two-col">
-        <div class="block-rule prose">
-          <h3>ПОДХОД</h3>
-          <p>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:16px;">
+    <div class="wrap">
+      <div class="dev-info-grid" data-reveal>
+        <article class="dev-glass-panel spotlight-surface">
+          <span class="dg-kicker">Подход</span>
+          <h3>Прямой диалог с мастером</h3>
+          <p class="dg-revs" style="font-size:14.5px;line-height:1.6;">
             Здесь нет приёмщиков, которые передают задачу незнакомому стажёру. Вы обсуждаете техническую суть задачи напрямую
             с тем, кто будет открывать устройство или настраивать систему.
           </p>
-        </div>
-        <div class="block-rule prose">
-          <h3>ФОТОФИКСАЦИЯ</h3>
-          <p>
-            Ключевые этапы и состояние узлов снимаются на <strong>Fujifilm X-T2</strong> с макрообъективом —
-            в естественных цветах, без фильтров и без сгенерированных иллюстраций.
+        </article>
+        <article class="dev-glass-panel spotlight-surface">
+          <span class="dg-kicker">Прозрачность</span>
+          <h3>Фотофиксация этапов</h3>
+          <p class="dg-revs" style="font-size:14.5px;line-height:1.6;">
+            Ключевые этапы и состояние узлов снимаются в естественном свете на камеру <strong>Fujifilm X-T2</strong> —
+            чтобы вы видели реальное состояние платы, охлаждения и сборки до закрытия корпуса.
           </p>
-        </div>
+        </article>
+      </div>
+
+      <div class="btn-row" style="margin-top:28px;">
+        <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="pill-lime">Связаться в Telegram →</a>
+        <a href="/journal/" class="pill-glass">Журнал работ</a>
       </div>
     </div>
   </section>

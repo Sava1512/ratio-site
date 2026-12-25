@@ -36,8 +36,8 @@ const platformsRow1: Array<{ name: string; href: string; tag: string }> = [
   { name: 'Steam Deck', href: '/devices/steam-deck/', tag: 'SSD · Dual-boot' },
   { name: 'ROG Ally',   href: '/devices/rog-ally/',   tag: 'Win 11 · ТО' },
   { name: 'Legion Go',  href: '/devices/legion-go/',  tag: 'Win 11 · ТО' },
-  { name: 'GPD',        href: '/devices/gpd-ayaneo/', tag: 'Win · настройка' },
-  { name: 'AYANEO',     href: '/devices/gpd-ayaneo/', tag: 'Win / Android' },
+  { name: 'GPD',        href: '/devices/gpd/',        tag: 'Win · настройка' },
+  { name: 'AYANEO',     href: '/devices/ayaneo/',     tag: 'Win / Android' },
   { name: 'MSI Claw',   href: '/devices/msi-claw/',   tag: 'Win 11 · драйверы' }
 ];
 const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
@@ -360,6 +360,90 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
             <span class="rc-via" id="rc-via">AnyDesk · RustDesk · Telegram</span>
             <a class="rc-tg-cta" id="rc-tg-cta" href={tgOrder} target="_blank" rel="noopener">Записаться по SteamOS →</a>
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="faq">
+    <div class="wrap">
+      <div class="faq-head" data-reveal>
+        <span class="wm-kicker">Частые вопросы</span>
+        <h2 class="sec-h2 wm-h2">Коротко и по делу.</h2>
+      </div>
+
+      <div class="faq-list" data-reveal>
+        <details class="faq-item" open>
+          <summary>
+            <span>Как формируется цена и когда оплата?</span>
+            <i aria-hidden="true"></i>
+          </summary>
+          <p>
+            Для типовых работ ставка фиксирована: например, Dual-boot — 5 500 ₽, ТО охлаждения — 3 500 ₽, удалёнка — от 2 500 ₽.
+            Запчасти (SSD, АКБ, стики) согласуем отдельно до старта. Оплата — только после проверки результата.
+          </p>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Сохранятся ли мои игры, сейвы и аккаунты?</span>
+            <i aria-hidden="true"></i>
+          </summary>
+          <p>
+            Перед любыми работами с накопителем или разметкой диска обсуждаем перенос данных и делаем резервную копию.
+            Если задача требует чистой установки системы — предупреждаем заранее, сюрпризов не будет.
+          </p>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Как проходит удалённая настройка, если я не в СПб?</span>
+            <i aria-hidden="true"></i>
+          </summary>
+          <p>
+            Для SteamOS и Windows подключаемся через AnyDesk или RustDesk в удобное время. Для Android и Linux — ведём по шагам
+            через ПК и Telegram (со сборкой нужных файлов). После работы проверяем всё вместе.
+          </p>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Сколько времени занимает ремонт или настройка?</span>
+            <i aria-hidden="true"></i>
+          </summary>
+          <p>
+            Онлайн-настройка, ТО охлаждения, замена SSD и Dual-boot обычно занимают 1 день (удалённая сессия — 40–90 минут).
+            Сложный ремонт после падения или залития — от 2 дней после согласования сметы и наличия деталей.
+          </p>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Можно ли отправить консоль из другого города?</span>
+            <i aria-hidden="true"></i>
+          </summary>
+          <p>
+            Если задача программная — отправлять не нужно, решим онлайн. Если нужен очный ремонт или ТО, пересылку из регионов
+            можно обсудить в Telegram: подскажем, как безопасно упаковать устройство.
+          </p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec cta-sec">
+    <div class="wrap">
+      <div class="final-cta spotlight-surface" data-reveal>
+        <div class="fc-copy">
+          <span class="sp-kicker">Бесплатная консультация</span>
+          <h2 class="fc-title">Не уверены, что с консолью?</h2>
+          <p class="fc-text">
+            Напишите модель и пару слов о задаче или симптомах — подскажу честный план, ориентир по срокам и нужно ли вообще ехать в мастерскую.
+          </p>
+        </div>
+        <div class="fc-actions">
+          <a href={tgChat} target="_blank" rel="noopener noreferrer" class="pill-lime fc-btn-main">Написать в Telegram →</a>
+          <a href="/devices/" class="pill-glass fc-btn-sub">Каталог устройств</a>
         </div>
       </div>
     </div>

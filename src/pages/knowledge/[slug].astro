@@ -22,17 +22,25 @@ const schema = {
 };
 ---
 <BaseLayout title={d.title} description={d.description} schema={schema}>
-  <section class="page-shell">
+  <section class="dev-page-hero">
     <div class="wrap">
-      <div class="bread">
+      <div class="bread dev-bread">
         <a href="/">RATIO</a><span>/</span><a href="/knowledge/">база знаний</a><span>/</span><span>{d.code}</span>
       </div>
-      <span class="page-kicker">{d.code} · {d.category} · {d.readTime}</span>
-      <h1 class="page-h1">{d.title}</h1>
-      <p class="page-lead">{d.description}</p>
-      <article class="prose">
+      <span class="wm-kicker">{d.code} · {d.category} · {d.readTime}</span>
+      <h1 class="dev-h1">{d.title}</h1>
+      <p class="dev-lead">{d.description}</p>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:16px;">
+    <div class="wrap">
+      <article class="dev-glass-panel prose" style="max-width:860px;" data-reveal>
         <Content />
       </article>
+      <div class="btn-row" style="margin-top:24px;">
+        <a href="/knowledge/" class="pill-glass">← Все статьи</a>
+      </div>
     </div>
   </section>
 </BaseLayout>

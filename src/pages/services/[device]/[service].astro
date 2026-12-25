@@ -36,66 +36,63 @@ const schema = {
   description={`${service.name} (${device.name}): ${service.summary} Ориентир: ${service.priceLabel}, срок: ${service.term}.`}
   schema={schema}
 >
-  <section class="page-shell">
+  <section class="dev-page-hero">
     <div class="wrap">
-      <div class="bread">
+      <div class="bread dev-bread">
         <a href="/">RATIO</a><span>/</span>
         <a href="/services/">услуги</a><span>/</span>
         <a href={`/devices/${device.slug}/`}>{device.shortName}</a><span>/</span>
         <span>{service.slug}</span>
       </div>
-
-      <span class="page-kicker">
-        {priceModelLabels[service.priceModel]} · {service.remote ? 'СПБ И УДАЛЁННО ПО РФ' : 'ОЧНО В САНКТ-ПЕТЕРБУРГЕ'}
-      </span>
-      <h1 class="page-h1">{service.name} — {device.name}</h1>
-      <p class="page-lead">{service.summary}</p>
+      <span class="wm-kicker">{priceModelLabels[service.priceModel]} · {service.remote ? 'СПб и онлайн по РФ' : 'Очно · СПб'}</span>
+      <h1 class="dev-h1">{service.name} — {device.name}</h1>
+      <p class="dev-lead">{service.summary}</p>
     </div>
   </section>
 
-  <section class="page-ice-band">
-    <div class="wrap three-col">
-      <div class="block-rule">
-        <h3>СТОИМОСТЬ РАБОТЫ</h3>
-        <div class="mono" style="font-size:24px;font-weight:600;">{service.priceLabel}</div>
-        <p class="muted" style="font-size:12px;margin:8px 0 0;">{service.partsNote}</p>
-      </div>
-      <div class="block-rule">
-        <h3>ОРИЕНТИР СРОКА</h3>
-        <div class="mono" style="font-size:24px;font-weight:600;">{service.term}</div>
-        <p class="muted" style="font-size:12px;margin:8px 0 0;">
-          {service.remote ? 'Доступно дистанционно без пересылки устройства.' : 'Выполняется очно в Санкт-Петербурге.'}
-        </p>
-      </div>
-      <div class="block-rule">
-        <h3>РЕЗУЛЬТАТ</h3>
-        <p style="font-size:14px;margin:0;">{service.result}</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="page-dark-band">
+  <section class="sec" style="padding-top:16px;">
     <div class="wrap">
-      <div class="two-col">
-        <div class="block-rule">
-          <h3>ПЕРЕЧЕНЬ РАБОТ</h3>
-          <ol style="padding-left:18px;margin:0;line-height:1.8;">
+      <div class="dg-grid" style="margin-bottom:22px;" data-reveal>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Стоимость работы</span>
+          <div class="mono" style="font-size:24px;font-weight:700;color:var(--lime);margin-bottom:6px;">{service.priceLabel}</div>
+          <p class="dg-revs">{service.partsNote}</p>
+        </article>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Ориентир срока</span>
+          <div class="mono" style="font-size:24px;font-weight:700;color:#fff;margin-bottom:6px;">{service.term}</div>
+          <p class="dg-revs">{service.remote ? 'Доступно дистанционно без пересылки.' : 'Выполняется очно в Санкт-Петербурге.'}</p>
+        </article>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Результат</span>
+          <p style="margin:0;font-size:14px;line-height:1.5;color:rgba(255,255,255,0.86);">{service.result}</p>
+        </article>
+      </div>
+
+      <div class="dev-info-grid" data-reveal>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Этапы</span>
+          <h3>Перечень работ</h3>
+          <ol class="inner-ol">
             {service.steps.map((step) => <li>{step}</li>)}
           </ol>
-        </div>
-        <div class="block-rule">
-          <h3>ФАКТОРЫ ФОРМИРОВАНИЯ ЦЕНЫ</h3>
-          <ul style="padding-left:18px;margin:0;line-height:1.8;">
-            {service.factors.map((f) => <li>{f}</li>)}
+        </article>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Что влияет</span>
+          <h3>Факторы цены</h3>
+          <ul class="dev-task-list">
+            {service.factors.map((f) => (
+              <li><span class="chk-icon">✓</span><span>{f}</span></li>
+            ))}
           </ul>
-        </div>
+        </article>
       </div>
 
-      <div class="btn-row" style="margin-top:36px;">
-        <a href={`${siteConfig.telegramUrl}?text=${prefill}`} target="_blank" rel="noopener noreferrer" class="btn btn-ice">
-          Заказать в Telegram ↗
+      <div class="btn-row" style="margin-top:28px;">
+        <a href={`${siteConfig.telegramUrl}?text=${prefill}`} target="_blank" rel="noopener noreferrer" class="pill-lime">
+          Заказать в Telegram →
         </a>
-        <a href={`/devices/${device.slug}/`} class="btn btn-dark-ghost">Все услуги для {device.shortName}</a>
+        <a href={`/devices/${device.slug}/`} class="pill-glass">← Все услуги для {device.shortName}</a>
       </div>
     </div>
   </section>
