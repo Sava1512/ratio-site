@@ -32,10 +32,24 @@ const consoleSlots: Array<{
   { id: 'n3ds',         scene: 'n3ds',    name: 'Nintendo 3DS',    sub: '3DS · New 3DS XL · 2DS',               tag: 'DUAL-SCREEN',        href: '/devices/nintendo-3ds/' }
 ].map((s) => ({ ...s, media: findSlotMedia(s.id) }));
 
-const remoteMedia = findSlotMedia('remote');
-
-const brandsRow1 = ['STEAM DECK', 'ROG ALLY', 'LEGION GO', 'MSI CLAW', 'GPD', 'AYANEO', 'VALVE', 'ASUS', 'LENOVO'];
-const brandsRow2 = ['AYN ODIN', 'RETROID POCKET', 'ANBERNIC', 'TRIMUI', 'MIYOO', 'SWITCH', '3DS', 'PS VITA', 'PSP'];
+const platformsRow1: Array<{ name: string; href: string; tag: string }> = [
+  { name: 'Steam Deck', href: '/devices/steam-deck/', tag: 'SSD · Dual-boot' },
+  { name: 'ROG Ally',   href: '/devices/rog-ally/',   tag: 'Win 11 · ТО' },
+  { name: 'Legion Go',  href: '/devices/legion-go/',  tag: 'Win 11 · ТО' },
+  { name: 'GPD',        href: '/devices/gpd-ayaneo/', tag: 'Win · настройка' },
+  { name: 'AYANEO',     href: '/devices/gpd-ayaneo/', tag: 'Win / Android' },
+  { name: 'MSI Claw',   href: '/devices/msi-claw/',   tag: 'Win 11 · драйверы' }
+];
+const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
+  { name: 'AYN Odin',        href: '/devices/ayn-odin/',        tag: 'Android · эмуляторы' },
+  { name: 'Retroid Pocket',  href: '/devices/retroid-pocket/',  tag: 'Android · лаунчер' },
+  { name: 'Anbernic',        href: '/devices/anbernic/',        tag: 'Linux / Android' },
+  { name: 'TrimUI',          href: '/devices/trimui-miyoo/',    tag: 'Linux · RetroArch' },
+  { name: 'Miyoo',           href: '/devices/trimui-miyoo/',    tag: 'Linux · RetroArch' },
+  { name: 'Switch',          href: '/devices/nintendo-switch/', tag: 'Ремонт · ТО' },
+  { name: '3DS',             href: '/devices/nintendo-3ds/',    tag: 'Dual-screen · ТО' },
+  { name: 'PS Vita / PSP',   href: '/devices/ps-vita/',         tag: 'Sony · настройка' }
+];
 ---
 <BaseLayout
   title="RATIO — ремонт и настройка портативных консолей в СПб и по России"
@@ -177,25 +191,45 @@ const brandsRow2 = ['AYN ODIN', 'RETROID POCKET', 'ANBERNIC', 'TRIMUI', 'MIYOO',
     </div>
   </section>
 
-  <section class="sec">
+  <section class="sec wm-sec">
     <div class="wrap">
-      <div class="marquee-head" data-reveal>
-        <h2 class="sec-h2">Работаем с <span class="lime">ведущими</span> платформами</h2>
-        <a href="/devices/" class="pill-glass">Все устройства</a>
+      <div class="wm-head" data-reveal>
+        <span class="wm-kicker">Охват платформ</span>
+        <h2 class="sec-h2 wm-h2">Работаем с <span class="lime">ведущими</span> платформами</h2>
       </div>
+    </div>
 
-      <div class="tile-marquee" aria-label="Поддерживаемые бренды" data-reveal>
-        <div class="tile-track">
-          {[...brandsRow1, ...brandsRow1].map((b) => (
-            <a href="/devices/" class="brand-tile">{b}</a>
-          ))}
-        </div>
-        <div class="tile-track rev">
-          {[...brandsRow2, ...brandsRow2].map((b) => (
-            <a href="/devices/" class="brand-tile">{b}</a>
+    <div class="word-marquee" id="word-marquee" aria-label="Поддерживаемые платформы и консоли" data-reveal>
+      <div class="wm-row" data-dir="1">
+        <div class="wm-track">
+          {[...platformsRow1, ...platformsRow1].map((p) => (
+            <a href={p.href} class="wm-item" data-name={p.name} data-tag={p.tag}>
+              <span class="wm-name">{p.name}</span>
+              <span class="wm-tag">{p.tag} →</span>
+            </a>
           ))}
         </div>
       </div>
+      <div class="wm-row" data-dir="-1">
+        <div class="wm-track is-rev">
+          {[...platformsRow2, ...platformsRow2].map((p) => (
+            <a href={p.href} class="wm-item" data-name={p.name} data-tag={p.tag}>
+              <span class="wm-name">{p.name}</span>
+              <span class="wm-tag">{p.tag} →</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap wm-focus-wrap">
+      <a href="/devices/steam-deck/" class="wm-mobile-focus" id="wm-mobile-focus">
+        <span class="wmf-dot" aria-hidden="true"></span>
+        <strong id="wmf-name">Steam Deck</strong>
+        <span class="wmf-sep" aria-hidden="true">—</span>
+        <span class="wmf-tag" id="wmf-tag">SSD · Dual-boot</span>
+        <span class="wmf-arr" aria-hidden="true">→</span>
+      </a>
     </div>
   </section>
 
@@ -261,38 +295,59 @@ const brandsRow2 = ['AYN ODIN', 'RETROID POCKET', 'ANBERNIC', 'TRIMUI', 'MIYOO',
     </div>
   </section>
 
-  <section class="sec">
+  <section class="sec" id="remote">
     <div class="wrap">
-      <div class="spotlight spotlight-surface" data-reveal>
-        <div>
+      <div class="spotlight spotlight-a spotlight-surface" data-reveal>
+        <div class="sp-copy">
           <span class="sp-kicker">Дистанционно по всей России</span>
           <h2 class="sp-title">Настройка и поддержка из любого города</h2>
           <p class="sp-text">
             Для программных задач не нужно отправлять консоль в Санкт-Петербург. Согласовываем удобное время,
-            проходим по понятному чек-листу и проверяем результат вместе в Telegram.
+            проходим по чек-листу и проверяем результат вместе в Telegram.
           </p>
+          <div class="sp-chips-row">
+            <span class="sp-fact">Без пересылки</span>
+            <span class="sp-fact">Без вскрытия</span>
+            <span class="sp-fact">Оплата после проверки</span>
+          </div>
           <div class="btn-row">
             <a href="/remote/" class="pill-lime">Подробнее об удалёнке</a>
             <a href="/journal/" class="pill-glass">Журнал работ</a>
           </div>
         </div>
 
-        <div class={`sp-frame has-canvas ${remoteMedia ? 'has-video' : ''}`} aria-label="Анимация онлайн-сессии">
-          <SlotCanvas scene="remote" hidden={Boolean(remoteMedia)} />
-          {remoteMedia && (
-            <video class="slot-video" data-hover-play muted loop playsinline preload="metadata" aria-hidden="true">
-              {remoteMedia.webm && <source src={remoteMedia.webm} type="video/webm" />}
-              {remoteMedia.mp4 && <source src={remoteMedia.mp4} type="video/mp4" />}
-            </video>
-          )}
-          <div class="cs-head">
-            <div class="cs-name">Онлайн-сессия</div>
-            <div class="cs-sub">СПб ↔ любой город РФ</div>
-            <span class="cs-pill">{remoteMedia ? 'ВИДЕО' : 'ОНЛАЙН-КАНАЛ'}</span>
+        <div class="remote-console" id="remote-console" data-tg-base={siteConfig.telegramUrl} aria-label="Интерактивный план онлайн-сессии">
+          <div class="rc-head">
+            <span class="rc-live"><i aria-hidden="true"></i> Онлайн · СПб ↔ РФ</span>
+            <span class="rc-eta" id="rc-eta">~60–90 мин · от 1 500 ₽</span>
           </div>
-          <div class="cs-empty-foot">
-            <span>RATIO</span>
-            <span>60 FPS</span>
+
+          <div class="rc-tabs" role="tablist" aria-label="Выбор платформы">
+            <button type="button" class="rc-tab is-active" role="tab" aria-selected="true" data-rdev="steamos">SteamOS</button>
+            <button type="button" class="rc-tab" role="tab" aria-selected="false" data-rdev="windows">Windows</button>
+            <button type="button" class="rc-tab" role="tab" aria-selected="false" data-rdev="android">Android</button>
+            <button type="button" class="rc-tab" role="tab" aria-selected="false" data-rdev="linux">Linux</button>
+          </div>
+
+          <div class="rc-brands" id="rc-brands" aria-label="Уточнить модель или бренд"></div>
+
+          <div class="rc-subhead">
+            <span>Отметьте нужные задачи — соберу заявку</span>
+            <span class="rc-count" id="rc-count">4 из 4</span>
+          </div>
+
+          <ul class="rc-list" id="rc-list">
+            <li><button type="button" class="rc-item is-selected" aria-pressed="true" data-idx="0"><span class="rc-num">01</span><span class="rc-txt"><strong>Dual-boot SteamOS + Win 11</strong><small>Разметка, драйверы APU, звука и Wi-Fi</small></span><span class="rc-box" aria-hidden="true">✓</span></button></li>
+            <li><button type="button" class="rc-item is-selected" aria-pressed="true" data-idx="1"><span class="rc-num">02</span><span class="rc-txt"><strong>EmuDeck и лаунчер</strong><small>Настройка эмуляторов и горячих клавиш</small></span><span class="rc-box" aria-hidden="true">✓</span></button></li>
+            <li><button type="button" class="rc-item is-selected" aria-pressed="true" data-idx="2"><span class="rc-num">03</span><span class="rc-txt"><strong>Питание и производительность</strong><small>Профили TDP и проверка сна / зарядки</small></span><span class="rc-box" aria-hidden="true">✓</span></button></li>
+            <li><button type="button" class="rc-item is-selected" aria-pressed="true" data-idx="3"><span class="rc-num">04</span><span class="rc-txt"><strong>Проверка и памятка</strong><small>Совместный тест в Telegram после работы</small></span><span class="rc-box" aria-hidden="true">✓</span></button></li>
+          </ul>
+
+          <p class="rc-req" id="rc-req"><span>Нужно от вас:</span> Wi-Fi, заряд ≥ 60% и свободные 20–30 ГБ</p>
+
+          <div class="rc-foot">
+            <span class="rc-via" id="rc-via">AnyDesk · RustDesk · Telegram</span>
+            <a class="rc-tg-cta" id="rc-tg-cta" href={tgOrder} target="_blank" rel="noopener">Записаться по SteamOS →</a>
           </div>
         </div>
       </div>
@@ -593,5 +648,280 @@ const brandsRow2 = ['AYN ODIN', 'RETROID POCKET', 'ANBERNIC', 'TRIMUI', 'MIYOO',
     window.addEventListener('ratio:text-fx-next', () => {
       transitionTo(idx + 1, false, true);
     });
+  }
+
+  // Interactive remote console switcher (grouped by OS platform + brand chips + selectable tasks + dynamic TG CTA)
+  interface RemotePreset {
+    label: string;
+    eta: string;
+    via: string;
+    req: string;
+    brands: string[];
+    items: Array<[string, string]>;
+  }
+  const remotePresets: Record<string, RemotePreset> = {
+    steamos: {
+      label: 'SteamOS',
+      eta: '~60–90 мин · от 1 500 ₽',
+      via: 'AnyDesk · RustDesk · Telegram',
+      req: 'Wi-Fi, заряд ≥ 60% и свободные 20–30 ГБ',
+      brands: ['Steam Deck', 'Bazzite', 'Другая'],
+      items: [
+        ['Dual-boot SteamOS + Win 11', 'Разметка, драйверы APU, звука и Wi-Fi'],
+        ['EmuDeck и лаунчер', 'Настройка эмуляторов и горячих клавиш'],
+        ['Питание и производительность', 'Профили TDP и проверка сна / зарядки'],
+        ['Проверка и памятка', 'Совместный тест в Telegram после работы']
+      ]
+    },
+    windows: {
+      label: 'Windows',
+      eta: '~60–90 мин · от 1 500 ₽',
+      via: 'AnyDesk · RustDesk · Telegram',
+      req: 'Wi-Fi, зарядка от сети и доступ в Windows',
+      brands: ['ROG Ally', 'Legion Go', 'GPD', 'AYANEO', 'MSI Claw', 'Другая'],
+      items: [
+        ['Чистая Win 11 / Bazzite', 'Драйверы чипсета, GPU и фирменные оверлеи'],
+        ['Оптимизация системы', 'Отключение лишних служб и настройка сна'],
+        ['Эмуляторы и библиотека', 'Единая витрина игр и профили геймпада'],
+        ['Проверка и памятка', 'Тест FPS, температур и звука в Telegram']
+      ]
+    },
+    android: {
+      label: 'Android',
+      eta: '~45–75 мин · от 1 500 ₽',
+      via: 'ПК или экран в Telegram',
+      req: 'Wi-Fi, Google-аккаунт и microSD с запасом места',
+      brands: ['Retroid', 'AYN Odin', 'AYANEO', 'Anbernic RG', 'Другая'],
+      items: [
+        ['Фронтенд ES-DE / Daijisho', 'Обложки, темы и удобная навигация'],
+        ['Эмуляторы и драйверы', 'Настройка GPU, шейдеров и widescreen'],
+        ['Управление и синхронизация', 'Раскладки стиков, сохранений и SD-карты'],
+        ['Проверка и памятка', 'Совместная проверка игр и резервная копия']
+      ]
+    },
+    linux: {
+      label: 'Linux',
+      eta: '~40–60 мин · от 1 200 ₽',
+      via: 'Карта памяти + ПК · Telegram',
+      req: 'ПК с картридером и microSD от 32 ГБ',
+      brands: ['Anbernic XX', 'TrimUI', 'Miyoo', 'Powkiddy', 'Другая'],
+      items: [
+        ['Подбор и установка ОС', 'Стабильная оболочка под вашу модель'],
+        ['Карта памяти и структура', 'Правильная разметка и аккуратные папки'],
+        ['RetroArch и управление', 'Частоты, фильтры CRT, быстрые сохранения'],
+        ['Проверка и памятка', 'Инструкция по добавлению игр и бэкапам']
+      ]
+    }
+  };
+
+  const rcRoot = document.getElementById('remote-console');
+  const rcTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.rc-tab[data-rdev]'));
+  const rcBrands = document.getElementById('rc-brands');
+  const rcEta = document.getElementById('rc-eta');
+  const rcVia = document.getElementById('rc-via');
+  const rcReq = document.getElementById('rc-req');
+  const rcCount = document.getElementById('rc-count');
+  const rcList = document.getElementById('rc-list');
+  const rcTgCta = document.getElementById('rc-tg-cta') as HTMLAnchorElement | null;
+  const tgBase = rcRoot?.dataset.tgBase || '';
+
+  let activeDev = 'steamos';
+  const rcBrandSelected: Record<string, string | null> = {
+    steamos: null,
+    windows: null,
+    android: null,
+    linux: null
+  };
+  const rcSelection: Record<string, Set<number>> = {
+    steamos: new Set([0, 1, 2, 3]),
+    windows: new Set([0, 1, 2, 3]),
+    android: new Set([0, 1, 2, 3]),
+    linux: new Set([0, 1, 2, 3])
+  };
+
+  const updateRcMeta = () => {
+    const data = remotePresets[activeDev];
+    if (!data) return;
+    const sel = rcSelection[activeDev] || new Set<number>();
+    const pickedBrand = rcBrandSelected[activeDev];
+    const targetName = pickedBrand && pickedBrand !== 'Другая' ? pickedBrand : data.label;
+    if (rcCount) rcCount.textContent = `${sel.size} из ${data.items.length}`;
+    if (rcTgCta) {
+      const picked = data.items.filter((_, i) => sel.has(i)).map(([t]) => `• ${t}`);
+      const labelCount = picked.length > 0 && picked.length < data.items.length ? ` (${picked.length})` : '';
+      rcTgCta.textContent = `Записаться по ${targetName}${labelCount} →`;
+      const deviceLine = pickedBrand
+        ? `Платформа: ${data.label} · Устройство: ${pickedBrand}`
+        : `Платформа: ${data.label} (укажите модель)`;
+      const msgLines = [
+        'Здравствуйте! Хочу дистанционную настройку через сайт RATIO.',
+        deviceLine,
+        picked.length ? `Задачи:\n${picked.join('\n')}` : 'Задача: нужна консультация по выбору этапов'
+      ];
+      if (tgBase) rcTgCta.href = `${tgBase}?text=${encodeURIComponent(msgLines.join('\n'))}`;
+    }
+  };
+
+  const renderRcBrands = () => {
+    const data = remotePresets[activeDev];
+    if (!data || !rcBrands) return;
+    const current = rcBrandSelected[activeDev];
+    rcBrands.innerHTML = data.brands
+      .map((b) => `<button type="button" class="rc-brand${current === b ? ' is-active' : ''}" data-brand="${b}" aria-pressed="${current === b}">${b}</button>`)
+      .join('');
+    rcBrands.querySelectorAll<HTMLButtonElement>('.rc-brand').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const brand = btn.dataset.brand || '';
+        const next = rcBrandSelected[activeDev] === brand ? null : brand;
+        rcBrandSelected[activeDev] = next;
+        rcBrands.querySelectorAll<HTMLButtonElement>('.rc-brand').forEach((b) => {
+          const on = b.dataset.brand === next;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        updateRcMeta();
+      });
+    });
+  };
+
+  const bindRcItems = () => {
+    if (!rcList) return;
+    rcList.querySelectorAll<HTMLButtonElement>('.rc-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.idx);
+        const sel = rcSelection[activeDev] || (rcSelection[activeDev] = new Set<number>());
+        const next = !sel.has(idx);
+        if (next) sel.add(idx); else sel.delete(idx);
+        btn.classList.toggle('is-selected', next);
+        btn.setAttribute('aria-pressed', String(next));
+        updateRcMeta();
+      });
+    });
+  };
+
+  const renderRcList = (animate = false) => {
+    const data = remotePresets[activeDev];
+    if (!data || !rcList) return;
+    const sel = rcSelection[activeDev] || new Set<number>();
+    if (rcEta) rcEta.textContent = data.eta;
+    if (rcVia) rcVia.textContent = data.via;
+    if (rcReq) rcReq.innerHTML = `<span>Нужно от вас:</span> ${data.req}`;
+    renderRcBrands();
+    rcList.innerHTML = data.items
+      .map(([title, sub], i) => {
+        const on = sel.has(i);
+        const num = String(i + 1).padStart(2, '0');
+        const delay = animate ? ` style="--rc-delay:${i * 40}ms"` : '';
+        return `<li class="${animate ? 'rc-anim' : ''}"${delay}><button type="button" class="rc-item${on ? ' is-selected' : ''}" aria-pressed="${on}" data-idx="${i}"><span class="rc-num">${num}</span><span class="rc-txt"><strong>${title}</strong><small>${sub}</small></span><span class="rc-box" aria-hidden="true">✓</span></button></li>`;
+      })
+      .join('');
+    bindRcItems();
+    updateRcMeta();
+  };
+
+  rcTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const key = tab.dataset.rdev || 'steamos';
+      if (!remotePresets[key] || key === activeDev) return;
+      activeDev = key;
+      rcTabs.forEach((t) => {
+        const active = t === tab;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', String(active));
+      });
+      renderRcList(true);
+    });
+  });
+
+  if (rcRoot) {
+    renderRcBrands();
+    bindRcItems();
+    updateRcMeta();
+  }
+
+  // Mobile hybrid word-marquee: slow drift + center spotlight + live bottom readout + yields to touch swipe
+  const wmRoot = document.getElementById('word-marquee');
+  const wmReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (wmRoot && isTouchMode) {
+    const rows = Array.from(wmRoot.querySelectorAll<HTMLElement>('.wm-row'));
+    const focusLink = document.getElementById('wm-mobile-focus') as HTMLAnchorElement | null;
+    const focusName = document.getElementById('wmf-name');
+    const focusTag = document.getElementById('wmf-tag');
+    const pauseUntil = new Map<HTMLElement, number>();
+    let inView = false;
+    let rafId = 0;
+    let lastTs = 0;
+    let lastCenterItem: HTMLAnchorElement | null = null;
+
+    rows.forEach((row) => {
+      if (row.dataset.dir === '-1') {
+        row.scrollLeft = Math.max(0, row.scrollWidth * 0.25);
+      }
+      const pause = () => pauseUntil.set(row, performance.now() + 3500);
+      row.addEventListener('touchstart', pause, { passive: true });
+      row.addEventListener('touchmove', pause, { passive: true });
+      row.addEventListener('pointerdown', pause, { passive: true });
+      row.addEventListener('scroll', () => {
+        if (performance.now() < (pauseUntil.get(row) || 0)) updateCenterSpotlight();
+      }, { passive: true });
+    });
+
+    const updateCenterSpotlight = () => {
+      const midX = window.innerWidth / 2;
+      let best: HTMLAnchorElement | null = null;
+      let bestDist = Infinity;
+      const items = wmRoot.querySelectorAll<HTMLAnchorElement>('.wm-item');
+      items.forEach((item) => {
+        const r = item.getBoundingClientRect();
+        if (r.right < 0 || r.left > window.innerWidth) {
+          item.classList.remove('is-center');
+          return;
+        }
+        const d = Math.abs((r.left + r.right) / 2 - midX);
+        if (d < bestDist) {
+          bestDist = d;
+          best = item;
+        }
+      });
+      if (best && best !== lastCenterItem) {
+        if (lastCenterItem) lastCenterItem.classList.remove('is-center');
+        best.classList.add('is-center');
+        lastCenterItem = best;
+        if (focusLink && focusName && focusTag) {
+          focusLink.href = best.getAttribute('href') || '/devices/';
+          focusName.textContent = best.dataset.name || best.textContent?.trim() || '';
+          focusTag.textContent = best.dataset.tag || '';
+        }
+      }
+    };
+
+    const tick = (ts: number) => {
+      if (!inView) { rafId = 0; lastTs = 0; return; }
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      if (!wmReducedMotion) {
+        rows.forEach((row) => {
+          if (ts < (pauseUntil.get(row) || 0)) return;
+          const half = row.scrollWidth / 2;
+          if (half < 10) return;
+          const dir = Number(row.dataset.dir || '1');
+          let next = row.scrollLeft + dir * 24 * dt;
+          if (next >= half) next -= half;
+          if (next < 0) next += half;
+          row.scrollLeft = next;
+        });
+      }
+      updateCenterSpotlight();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const io = new IntersectionObserver((entries) => {
+      inView = entries.some((e) => e.isIntersecting);
+      if (inView && !rafId) {
+        updateCenterSpotlight();
+        rafId = requestAnimationFrame(tick);
+      }
+    }, { threshold: 0.05 });
+    io.observe(wmRoot);
   }
 </script>
