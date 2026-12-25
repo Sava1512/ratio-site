@@ -1822,6 +1822,101 @@ html, body {
   .rc-tg-cta { justify-content: center; }
 }
 
+/* ==================== PRICING SECTION (ENGINEERING PRICE LEDGER) ==================== */
+.pr-head {
+  margin-bottom: 34px;
+}
+.pr-sheet {
+  display: flex;
+  flex-direction: column;
+}
+.pc-scope {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: rgba(226, 248, 244, 0.72);
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.pr-price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 2px 0 18px;
+}
+.pr-unit {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: rgba(226, 248, 244, 0.54);
+  white-space: nowrap;
+}
+.pr-ledger {
+  margin: 0 0 24px;
+  padding: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+.pr-ledger > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.pr-ledger dt {
+  font-size: 13px;
+  line-height: 1.32;
+  color: rgba(255, 255, 255, 0.8);
+}
+.pr-ledger dd {
+  margin: 0;
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+.pr-ledger dd.is-ok {
+  color: var(--lime);
+  font-weight: 500;
+}
+.pr-cta-bottom {
+  margin-top: auto !important;
+  margin-bottom: 0 !important;
+}
+.pr-case-link {
+  color: var(--lime);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(var(--lime-rgb), 0.38);
+  transition: border-color 160ms var(--ease), filter 160ms var(--ease);
+}
+.pr-case-link:hover {
+  border-color: var(--lime);
+  filter: brightness(1.1);
+}
+.pr-footnote {
+  max-width: 780px;
+  margin: 22px auto 0;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(226, 248, 244, 0.56);
+}
+.pr-footnote span {
+  color: var(--lime);
+  font-weight: 700;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sp-frame,
   .wm-track,

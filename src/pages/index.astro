@@ -235,63 +235,74 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
 
   <section class="sec" id="pricing">
     <div class="wrap">
-      <div class="center-head" data-reveal>
+      <div class="center-head pr-head" data-reveal>
         <span class="badge-pill">Прайс и форматы работ</span>
         <h2 class="sec-h2">Прозрачные цены.</h2>
-        <p class="center-sub">Без скрытых комиссий. Запчасти и расходники всегда учитываются отдельно.</p>
-        <a href={tgChat} target="_blank" rel="noopener noreferrer" class="pill-glass">Связаться сейчас</a>
+        <p class="center-sub">Фиксированные ставки на типовые работы. Сложный ремонт — по согласованной смете.</p>
       </div>
 
-      <div class="price-grid">
-        <article class="price-card spotlight-surface tilt-card" data-reveal>
+      <div class="price-grid pr-v2-grid">
+        <article class="price-card pr-sheet spotlight-surface tilt-card" data-reveal>
           <div class="pc-top">
             <span class="pc-tier">Софт и удалёнка</span>
+            <span class="pc-scope">Онлайн · РФ</span>
           </div>
-          <div class="pc-price">от 1 500 ₽</div>
-          <div class="pc-note">за настройку · онлайн по РФ</div>
-          <a href={tgOrder} target="_blank" rel="noopener noreferrer" class="pill-glass pc-btn">Оформить заявку</a>
-          <ul class="pc-list">
-            <li><span class="chk-icon">✓</span><span>Дистанционная настройка без пересылки</span></li>
-            <li><span class="chk-icon">✓</span><span>Оболочки, EmuDeck и профили управления</span></li>
-            <li><span class="chk-icon">✓</span><span>Оптимизация драйверов и питания</span></li>
-            <li><span class="chk-icon">✓</span><span>Короткая памятка после настройки</span></li>
-            <li><span class="chk-icon">✓</span><span>Срок выполнения: 1 день</span></li>
-          </ul>
+          <div class="pr-price-row">
+            <span class="pc-price">от 2 500 ₽</span>
+            <span class="pr-unit">за сессию</span>
+          </div>
+          <dl class="pr-ledger">
+            <div><dt>Linux (Anbernic · TrimUI · Miyoo)</dt><dd>от 2 500 ₽</dd></div>
+            <div><dt>Android (Retroid · Odin · RG)</dt><dd>от 3 000 ₽</dd></div>
+            <div><dt>SteamOS / Win (Deck · Ally · GPD)</dt><dd>от 3 500 ₽</dd></div>
+            <div><dt>Памятка и тест в Telegram</dt><dd class="is-ok">включено</dd></div>
+            <div><dt>Обычный срок</dt><dd>1 день</dd></div>
+          </dl>
+          <a href="#remote" class="pill-glass pc-btn pr-cta-bottom">Собрать заявку ниже ↓</a>
         </article>
 
-        <article class="price-card featured spotlight-surface tilt-card" data-reveal>
+        <article class="price-card pr-sheet featured spotlight-surface tilt-card" data-reveal>
           <div class="pc-top">
             <span class="pc-tier">Dual-boot / Апгрейд</span>
-            <span class="pc-tag">Популярное</span>
+            <span class="pc-tag">СПб · хит</span>
           </div>
-          <div class="pc-price">3 500 ₽</div>
-          <div class="pc-note">фиксированная · или SSD от 2 200 ₽*</div>
-          <a href={tgOrder} target="_blank" rel="noopener noreferrer" class="pill-lime pc-btn">Оформить заявку</a>
-          <ul class="pc-list">
-            <li><span class="chk-icon">✓</span><span>SteamOS + Windows 11 на одном диске</span></li>
-            <li><span class="chk-icon">✓</span><span>Замена SSD 2230 с переносом системы</span></li>
-            <li><span class="chk-icon">✓</span><span>Драйверы APU, звука, Wi-Fi и сна</span></li>
-            <li><span class="chk-icon">✓</span><span>Пример кейса EXP-041: 4 200 ₽ (SSD + ТО)</span></li>
-            <li><span class="chk-icon">✓</span><span>Срок выполнения: 1 день</span></li>
-          </ul>
+          <div class="pr-price-row">
+            <span class="pc-price">5 500 ₽</span>
+            <span class="pr-unit">под ключ</span>
+          </div>
+          <dl class="pr-ledger">
+            <div><dt>Dual-boot SteamOS + Win 11</dt><dd>5 500 ₽</dd></div>
+            <div><dt>Замена SSD 2230 с переносом</dt><dd>от 3 500 ₽*</dd></div>
+            <div><dt>Драйверы APU, Wi-Fi и сон</dt><dd class="is-ok">включено</dd></div>
+            <div><dt>Пример: SSD + ТО (кейс)</dt><dd><a class="pr-case-link" href="/journal/exp-041-steam-deck-lcd-ssd-to/">6 500 ₽ →</a></dd></div>
+            <div><dt>Обычный срок</dt><dd>1 день</dd></div>
+          </dl>
+          <a href={`${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравствуйте! Интересует Dual-boot или апгрейд SSD на консоли.')}`} target="_blank" rel="noopener noreferrer" class="pill-lime pc-btn pr-cta-bottom">Записаться на апгрейд →</a>
         </article>
 
-        <article class="price-card spotlight-surface tilt-card" data-reveal>
+        <article class="price-card pr-sheet spotlight-surface tilt-card" data-reveal>
           <div class="pc-top">
             <span class="pc-tier">Ремонт и ТО</span>
+            <span class="pc-scope">СПб · железо</span>
           </div>
-          <div class="pc-price">Индивидуально</div>
-          <div class="pc-note">смета до начала работ · СПб</div>
-          <a href={tgOrder} target="_blank" rel="noopener noreferrer" class="pill-glass pc-btn">Оформить заявку</a>
-          <ul class="pc-list">
-            <li><span class="chk-icon">✓</span><span>ТО охлаждения и чистка: 2 000 ₽</span></li>
-            <li><span class="chk-icon">✓</span><span>Замена аккумулятора: 2 500 – 4 500 ₽*</span></li>
-            <li><span class="chk-icon">✓</span><span>Стики, кнопки, разъёмы Type-C</span></li>
-            <li><span class="chk-icon">✓</span><span>Диагностика после падения или залития</span></li>
-            <li><span class="chk-icon">✓</span><span>Фотофиксация ключевых этапов</span></li>
-          </ul>
+          <div class="pr-price-row">
+            <span class="pc-price">от 3 500 ₽</span>
+            <span class="pr-unit">по смете</span>
+          </div>
+          <dl class="pr-ledger">
+            <div><dt>ТО охлаждения и чистка</dt><dd>3 500 ₽</dd></div>
+            <div><dt>Замена аккумулятора</dt><dd>от 3 500 ₽*</dd></div>
+            <div><dt>Стики, кнопки, Type-C</dt><dd>по смете</dd></div>
+            <div><dt>Диагностика при ремонте</dt><dd class="is-ok">0 ₽</dd></div>
+            <div><dt>Фотофиксация этапов</dt><dd class="is-ok">включено</dd></div>
+          </dl>
+          <a href={`${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравствуйте! Нужна диагностика / ремонт или ТО консоли. Подскажите смету.')}`} target="_blank" rel="noopener noreferrer" class="pill-glass pc-btn pr-cta-bottom">Узнать смету →</a>
         </article>
       </div>
+
+      <p class="pr-footnote" data-reveal>
+        <span>*</span> Запчасти и расходники (SSD, АКБ, стики) учитываются отдельно и согласуются до старта работ. Оплата после проверки результата.
+      </p>
     </div>
   </section>
 
@@ -319,7 +330,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
         <div class="remote-console" id="remote-console" data-tg-base={siteConfig.telegramUrl} aria-label="Интерактивный план онлайн-сессии">
           <div class="rc-head">
             <span class="rc-live"><i aria-hidden="true"></i> Онлайн · СПб ↔ РФ</span>
-            <span class="rc-eta" id="rc-eta">~60–90 мин · от 1 500 ₽</span>
+            <span class="rc-eta" id="rc-eta">~60–90 мин · от 3 500 ₽</span>
           </div>
 
           <div class="rc-tabs" role="tablist" aria-label="Выбор платформы">
@@ -662,7 +673,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
   const remotePresets: Record<string, RemotePreset> = {
     steamos: {
       label: 'SteamOS',
-      eta: '~60–90 мин · от 1 500 ₽',
+      eta: '~60–90 мин · от 3 500 ₽',
       via: 'AnyDesk · RustDesk · Telegram',
       req: 'Wi-Fi, заряд ≥ 60% и свободные 20–30 ГБ',
       brands: ['Steam Deck', 'Bazzite', 'Другая'],
@@ -675,7 +686,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
     },
     windows: {
       label: 'Windows',
-      eta: '~60–90 мин · от 1 500 ₽',
+      eta: '~60–90 мин · от 3 500 ₽',
       via: 'AnyDesk · RustDesk · Telegram',
       req: 'Wi-Fi, зарядка от сети и доступ в Windows',
       brands: ['ROG Ally', 'Legion Go', 'GPD', 'AYANEO', 'MSI Claw', 'Другая'],
@@ -688,7 +699,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
     },
     android: {
       label: 'Android',
-      eta: '~45–75 мин · от 1 500 ₽',
+      eta: '~45–75 мин · от 3 000 ₽',
       via: 'ПК или экран в Telegram',
       req: 'Wi-Fi, Google-аккаунт и microSD с запасом места',
       brands: ['Retroid', 'AYN Odin', 'AYANEO', 'Anbernic RG', 'Другая'],
@@ -701,7 +712,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
     },
     linux: {
       label: 'Linux',
-      eta: '~40–60 мин · от 1 200 ₽',
+      eta: '~40–60 мин · от 2 500 ₽',
       via: 'Карта памяти + ПК · Telegram',
       req: 'ПК с картридером и microSD от 32 ГБ',
       brands: ['Anbernic XX', 'TrimUI', 'Miyoo', 'Powkiddy', 'Другая'],
