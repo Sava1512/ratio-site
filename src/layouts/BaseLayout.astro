@@ -1,18 +1,8 @@
 ---
-import '@fontsource-variable/inter/wght.css';
-import '@fontsource-variable/unbounded/wght.css';
-import '@fontsource/ibm-plex-mono/cyrillic-400.css';
-import '@fontsource/ibm-plex-mono/latin-400.css';
-import '@fontsource/ibm-plex-mono/cyrillic-500.css';
-import '@fontsource/ibm-plex-mono/latin-500.css';
+import '../styles/fonts.css';
 import '../styles/global.css';
 import '../styles/ps3-glass.css';
 import PlasmaBg from '../components/PlasmaBg.astro';
-import ThemeSwitcher from '../components/ThemeSwitcher.astro';
-import WaveTuner from '../components/WaveTuner.astro';
-import TextFxLab from '../components/TextFxLab.astro';
-import ColorLab from '../components/ColorLab.astro';
-import CardsLab from '../components/CardsLab.astro';
 import { siteConfig } from '../data/catalog';
 
 interface Props {
@@ -22,11 +12,10 @@ interface Props {
   schema?: Record<string, unknown>;
 }
 
-// Single switch: set false before final production upload to Yandex Object Storage
-const SHOW_DESIGN_LABS = false;
-
 const { title, description, canonicalPath = Astro.url.pathname, schema } = Astro.props;
+const basePrefix = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
 const canonicalUrl = new URL(canonicalPath, Astro.site).toString();
+const ogImageUrl = new URL(`${basePrefix}/og-image.jpg`, Astro.site).toString();
 const fullTitle = title.includes(siteConfig.brand) ? title : `${title} — ${siteConfig.brand}`;
 const path = Astro.url.pathname;
 
@@ -35,6 +24,7 @@ const defaultSchema = {
   '@type': 'LocalBusiness',
   name: siteConfig.brand,
   description: siteConfig.tagline,
+  image: ogImageUrl,
   areaServed: [
     { '@type': 'City', name: siteConfig.city },
     { '@type': 'Country', name: 'Россия' }
@@ -42,7 +32,7 @@ const defaultSchema = {
   url: Astro.site?.toString(),
   sameAs: siteConfig.avitoUrl ? [siteConfig.avitoUrl] : []
 };
-const ldJson = schema ?? defaultSchema;
+const ldJson = JSON.stringify(schema ?? defaultSchema).replace(/</g, '\\u003c');
 const quickTg = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравствуйте! Пишу с сайта RATIO. Подскажите по ремонту / настройке консоли.')}`;
 ---
 <!DOCTYPE html>
@@ -51,6 +41,8 @@ const quickTg = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здрав
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#010707" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={canonicalUrl} />
@@ -60,7 +52,14 @@ const quickTg = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здрав
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content={canonicalUrl} />
-  <script type="application/ld+json" set:html={JSON.stringify(ldJson)} />
+  <meta property="og:image" content={ogImageUrl} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={fullTitle} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={ogImageUrl} />
+  <script type="application/ld+json" set:html={ldJson} />
   <script is:inline>
     // Locked default palette: Aurora Emerald + JS reveal hook (no flash!)
     document.documentElement.dataset.palette = 'emerald';
@@ -154,33 +153,43 @@ const quickTg = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здрав
 
         <div class="foot-col">
           <h4>Связь</h4>
-          <a href={quickTg} target="_blank" rel="noopener noreferrer">Telegram ↗</a>
+          <a href={quickTg} target="_blank" rel="noopener noreferrer">Telegram ({siteConfig.telegramHandle}) ↗</a>
           {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer">Авито ↗</a>}
           <a href="/reviews/">Отзывы</a>
           <a href="/contacts/">Контакты и доставка</a>
+          <a href="/privacy/">Условия и гарантия</a>
         </div>
       </div>
 
       <div class="foot-bot">
-        <span>© 2026 — {siteConfig.brand} · {siteConfig.city}</span>
+        <span>© 2026 — {siteConfig.brand} · {siteConfig.district}</span>
         <span>Запчасти и расходники учитываются отдельно</span>
       </div>
     </div>
   </footer>
 
-  {SHOW_DESIGN_LABS && (
-    <>
-      <ThemeSwitcher />
-      <div class="lab-dock" id="lab-dock">
-        <WaveTuner />
-        <TextFxLab />
-        <ColorLab />
-        <CardsLab />
-      </div>
-    </>
-  )}
+  {/* Dev design labs removed from imports so Astro does not emit unused ColorLab JS into dist/_astro */}
 
   <script>
+    // Close mobile <details> menu on outside click, Escape, or link tap
+    const mobMenu = document.querySelector<HTMLDetailsElement>('.mob-menu');
+    if (mobMenu) {
+      document.addEventListener('click', (e) => {
+        if (mobMenu.open && !mobMenu.contains(e.target as Node)) {
+          mobMenu.open = false;
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && mobMenu.open) {
+          mobMenu.open = false;
+          mobMenu.querySelector('summary')?.focus();
+        }
+      });
+      mobMenu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => { mobMenu.open = false; });
+      });
+    }
+
     // rAF-throttled cursor spotlight tracking on glass cards (zero jank)
     let spotRaf = 0, spotEv: PointerEvent | null = null;
     document.addEventListener('pointermove', (e) => {
@@ -208,7 +217,7 @@ const quickTg = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здрав
             io.unobserve(en.target);
           }
         });
-      }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+      }, { threshold: 0.05, rootMargin: '120px 0px 80px 0px' });
       targets.forEach((t) => io.observe(t));
     } else {
       targets.forEach((t) => t.classList.add('is-in'));

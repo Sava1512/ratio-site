@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://ratio-lab.ru/sitemap-index.xml

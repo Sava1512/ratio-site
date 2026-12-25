@@ -14,13 +14,32 @@ import { siteConfig } from '../data/catalog';
       <span class="wm-kicker">Подтверждённая репутация</span>
       <h1 class="dev-h1">Отзывы</h1>
       <p class="dev-lead">
-        Мы не публикуем выдуманные цитаты. {siteConfig.avitoUrl ? 'Все подтверждённые отзывы о реальных заказах доступны в профиле на Авито.' : 'Реальные примеры выполненных работ и порядок проверки доступны в журнале мастерской.'}
+        Мы не публикуем выдуманные цитаты. {siteConfig.avitoUrl ? 'Все подтверждённые отзывы о реальных заказах доступны в профиле на Авито.' : 'В этой демо-версии ссылка на внешний профиль временно скрыта. Реальные примеры форматов работ, порядок проверки и условия гарантии доступны ниже.'}
       </p>
+
+      <div class="dg-grid" style="margin-top:26px;" data-reveal>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Подтверждение</span>
+          <h3>Фотофиксация</h3>
+          <p class="dg-revs">Состояние платы, охлаждения и узлов фиксируется до закрытия корпуса.</p>
+        </article>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Оплата</span>
+          <h3>После проверки</h3>
+          <p class="dg-revs">Совместная проверка результата очно в СПб или в Telegram перед оплатой.</p>
+        </article>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Условия</span>
+          <h3>Фиксированная смета</h3>
+          <p class="dg-revs">Цена, срок и условия гарантии согласуются заранее до начала работ.</p>
+        </article>
+      </div>
 
       <div class="btn-row" style="margin-top:28px;">
         {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="pill-lime">Открыть отзывы на Авито ↗</a>}
         <a href="/journal/" class="pill-lime">Смотреть журнал работ →</a>
-        <a href="/devices/" class="pill-glass">Каталог устройств</a>
+        <a href="/about/" class="pill-glass">О мастере</a>
+        <a href="/privacy/" class="pill-glass">Условия и гарантия</a>
       </div>
     </div>
   </section>

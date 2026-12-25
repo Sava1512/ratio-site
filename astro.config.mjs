@@ -1,5 +1,10 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const sharedModulesDir = path.resolve(rootDir, '../ratio-site/node_modules');
 
 const site = process.env.ASTRO_SITE || 'https://ratio-lab.ru';
 const base = process.env.ASTRO_BASE || '/';
@@ -14,10 +19,7 @@ export default defineConfig({
   vite: {
     server: {
       fs: {
-        allow: [
-          'C:/Projects/SEO_Avito/site_video_lab',
-          'C:/Projects/SEO_Avito/ratio-site/node_modules'
-        ]
+        allow: [rootDir, sharedModulesDir]
       }
     }
   },

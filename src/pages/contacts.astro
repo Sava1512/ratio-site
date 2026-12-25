@@ -26,14 +26,16 @@ const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравс
         <article class="dev-glass-panel">
           <span class="dg-kicker">Мессенджер</span>
           <h3>Прямая связь</h3>
-          <p class="mono" style="margin:0 0 10px;color:#fff;">Telegram: {siteConfig.telegramHandle}</p>
+          <p class="mono" style="margin:0 0 10px;">
+            <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="pr-case-link">Telegram: {siteConfig.telegramHandle} ↗</a>
+          </p>
           {siteConfig.avitoUrl && <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="pr-case-link">Профиль Авито ↗</a>}
         </article>
         <article class="dev-glass-panel">
-          <span class="dg-kicker">Локация</span>
+          <span class="dg-kicker">Локация и доставка</span>
           <h3>География</h3>
-          <p style="margin:0 0 6px;color:#fff;">Очно: {siteConfig.city}</p>
-          <p class="dg-revs">Удалённо (ПО): вся Россия</p>
+          <p style="margin:0 0 6px;color:#fff;">Очно: {siteConfig.district}</p>
+          <p class="dg-revs">{siteConfig.deliveryNote}. Удалённо (ПО): вся Россия.</p>
         </article>
         <article class="dev-glass-panel">
           <span class="dg-kicker">Статус</span>
@@ -55,6 +57,7 @@ const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравс
         </ol>
         <div class="btn-row" style="margin-top:24px;">
           <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="pill-lime">Написать в Telegram →</a>
+          <a href="/privacy/" class="pill-glass">Условия и гарантия</a>
         </div>
       </article>
     </div>

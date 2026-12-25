@@ -35,15 +35,31 @@ const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравс
           <span class="dg-kicker">Прозрачность</span>
           <h3>Фотофиксация этапов</h3>
           <p class="dg-revs" style="font-size:14.5px;line-height:1.6;">
-            Ключевые этапы и состояние узлов снимаются в естественном свете на камеру <strong>Fujifilm X-T2</strong> —
+            Ключевые этапы и состояние узлов фиксируются в естественном свете —
             чтобы вы видели реальное состояние платы, охлаждения и сборки до закрытия корпуса.
           </p>
+        </article>
+      </div>
+
+      <div class="dg-grid" style="margin-top:18px;" data-reveal>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Опыт</span>
+          <p class="dg-revs" style="font-size:14px;color:rgba(255,255,255,0.86);">{siteConfig.experienceNote}</p>
+        </article>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Район и доставка</span>
+          <p class="dg-revs" style="font-size:14px;color:rgba(255,255,255,0.86);">{siteConfig.district}. {siteConfig.deliveryNote}.</p>
+        </article>
+        <article class="dev-glass-panel">
+          <span class="dg-kicker">Гарантия</span>
+          <p class="dg-revs" style="font-size:14px;color:rgba(255,255,255,0.86);">Условия и срок гарантии на работы фиксируются при выдаче; при необходимости оформляется акт.</p>
         </article>
       </div>
 
       <div class="btn-row" style="margin-top:28px;">
         <a href={tgUrl} target="_blank" rel="noopener noreferrer" class="pill-lime">Связаться в Telegram →</a>
         <a href="/journal/" class="pill-glass">Журнал работ</a>
+        <a href="/privacy/" class="pill-glass">Условия и гарантия</a>
       </div>
     </div>
   </section>

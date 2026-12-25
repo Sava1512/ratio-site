@@ -3,9 +3,12 @@ export const siteConfig = {
   workingTitleNote: 'Рабочее название — может быть обновлено в одном файле catalog.ts',
   tagline: 'Независимая инженерная мастерская по портативным игровым системам',
   city: 'Санкт-Петербург',
+  district: 'Васильевский остров (м. Приморская / м. Горный институт)',
+  deliveryNote: 'Яндекс Доставка по СПб, СДЭК и Авито Доставка по России',
+  experienceNote: 'Работа с 2016 года · прямой контакт с мастером',
   region: 'вся Россия (дистанционно)',
   coordinates: '59.93° N / 30.33° E',
-  telegramUrl: 'https://t.me/share/url',
+  telegramUrl: 'https://t.me/ratio_lab',
   telegramHandle: '@ratio_lab',
   avitoUrl: '',
   // Переключатель временной паузы приёма техники (единая точка управления)
@@ -118,11 +121,11 @@ export const devices: DeviceItem[] = [
   },
   {
     slug: 'trimui-miyoo',
-    name: 'TrimUI / Miyoo',
+    name: 'TrimUI / Miyoo / R36S',
     shortName: 'TrimUI / Miyoo',
     group: 'handheld',
     summary: 'Замена стоковых карт памяти на надёжные, установка чистых оболочек и аккуратное структурирование библиотек.',
-    revisions: ['Все модели TrimUI и Miyoo'],
+    revisions: ['TrimUI', 'Miyoo', 'R36S', 'Powkiddy'],
     typicalTasks: ['Чистая настройка ОС', 'Настройка библиотеки']
   },
   {
@@ -208,7 +211,7 @@ export const services: ServiceItem[] = [
       'Нужен ли перенос данных или чистая установка',
       'Настройка дополнительных лаунчеров и профилей питания'
     ],
-    partsNote: 'Запчасти не требуются (если не планируется расширение памяти).'
+    partsNote: 'Запчасти не требуются. Windows 11 ставится с вашей лицензией или без активации — на ваш выбор.'
   },
   {
     id: 'ssd-upgrade',
@@ -216,8 +219,8 @@ export const services: ServiceItem[] = [
     deviceSlugs: ['steam-deck', 'rog-ally', 'legion-go', 'gpd', 'ayaneo'],
     name: 'Замена SSD (апгрейд памяти)',
     shortName: 'Замена SSD',
-    priceModel: 'example',
-    priceLabel: 'от 3 500 ₽ (кейс EXP-041: 6 500 ₽ с ТО)',
+    priceModel: 'from',
+    priceLabel: 'от 3 500 ₽*',
     numericEstimate: 3500,
     term: '1 день',
     remote: false,
@@ -276,9 +279,9 @@ export const services: ServiceItem[] = [
     summary: 'Пошаговая онлайн-настройка для владельцев по всей России: оболочки, эмуляторы, профили питания, драйверы и Dual-boot.',
     result: 'Настроенное устройство без отправки в другой город и краткая инструкция, как поддерживать систему дальше.',
     steps: [
-      'Короткий разбор задачи и версии прошивки в Telegram',
+      'Короткий разбор задачи и версии системы / ПО в Telegram',
       'Подготовка списка файлов и шагов',
-      'Онлайн-сессия или сопровождение по чек-листу',
+      'Онлайн-сессия (по одноразовому коду) или сопровождение по чек-листу',
       'Проверка работы и ответы на вопросы после настройки'
     ],
     factors: [
@@ -308,6 +311,32 @@ export const services: ServiceItem[] = [
     ],
     factors: ['Состояние радиатора и степень загрязнения', 'Совмещение с апгрейдом SSD или АКБ'],
     partsNote: 'Расходные материалы высокого класса (например, фазовый переход) оговариваются отдельно.'
+  },
+  {
+    id: 'sticks-hall-effect',
+    slug: 'sticks-hall-effect',
+    deviceSlugs: ['steam-deck', 'rog-ally', 'legion-go', 'gpd', 'ayaneo', 'retroid-pocket', 'anbernic', 'ayn-odin', 'nintendo-switch', 'nintendo-3ds', 'ps-vita'],
+    name: 'Замена стиков (в т.ч. Hall Effect)',
+    shortName: 'Стики / Hall Effect',
+    priceModel: 'custom',
+    priceLabel: 'по смете',
+    numericEstimate: 0,
+    term: '1 день',
+    remote: false,
+    summary: 'Устранение дрифта: замена штатных стиков или установка магнитных модулей Hall Effect с калибровкой мёртвых зон.',
+    result: 'Точный отклик без дрифта и проверенная калибровка стиков в системе и играх.',
+    steps: [
+      'Проверка дрифта, отклика и состояния шлейфов',
+      'Аккуратная разборка и замена модулей стиков',
+      'Калибровка центра и крайних положений в системе',
+      'Контрольный тест перед выдачей'
+    ],
+    factors: [
+      'Тип модуля (штатный или магнитный Hall Effect)',
+      'Необходимость замены одного или обоих стиков',
+      'Состояние разъёмов и шлейфов внутри корпуса'
+    ],
+    partsNote: 'Сами модули стиков согласуются и оплачиваются отдельно до начала работы.'
   },
   {
     id: 'diagnostics',

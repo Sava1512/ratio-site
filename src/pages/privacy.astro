@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../data/catalog';
+---
+<BaseLayout
+  title="Условия работы, гарантия и конфиденциальность"
+  description="Порядок согласования сметы, гарантии, сохранности данных и политика конфиденциальности статического сайта RATIO."
+>
+  <section class="dev-page-hero">
+    <div class="wrap">
+      <div class="bread dev-bread">
+        <a href="/">RATIO</a><span>/</span><span>условия</span>
+      </div>
+      <span class="wm-kicker">Прозрачность</span>
+      <h1 class="dev-h1">Условия работы и <span class="lime">конфиденциальность</span></h1>
+      <p class="dev-lead">
+        Коротко о том, как согласуются работы, гарантия, удалённый доступ и как сайт обращается с данными.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:16px;">
+    <div class="wrap">
+      <div class="dev-info-grid" style="margin-bottom:22px;" data-reveal>
+        <article class="dev-glass-panel spotlight-surface">
+          <span class="dg-kicker">Работы и оплата</span>
+          <h3>Согласование до старта</h3>
+          <ul class="dev-task-list">
+            <li><span class="chk-icon">✓</span><span>Итоговая смета и срок фиксируются в переписке до начала работ.</span></li>
+            <li><span class="chk-icon">✓</span><span>Запчасти и расходники (SSD, АКБ, стики) учитываются отдельно.</span></li>
+            <li><span class="chk-icon">✓</span><span>Оплата — после проверки результата (при необходимости — по акту).</span></li>
+            <li><span class="chk-icon">✓</span><span>Условия и срок гарантии на выполненные работы фиксируются при выдаче.</span></li>
+          </ul>
+        </article>
+
+        <article class="dev-glass-panel spotlight-surface">
+          <span class="dg-kicker">Данные и доступ</span>
+          <h3>Безопасность устройства</h3>
+          <ul class="dev-task-list">
+            <li><span class="chk-icon">✓</span><span>Перед разметкой диска обсуждаем резервную копию сохранений.</span></li>
+            <li><span class="chk-icon">✓</span><span>Удалённое подключение (AnyDesk / RustDesk) — только по одноразовому коду и вашему согласию, доступ не сохраняется.</span></li>
+            <li><span class="chk-icon">✓</span><span>Windows 11 устанавливается с вашей лицензией или без активации.</span></li>
+          </ul>
+        </article>
+      </div>
+
+      <article class="dev-glass-panel prose" data-reveal>
+        <h2>Конфиденциальность сайта</h2>
+        <p>
+          Этот сайт является статической витриной: здесь нет форм сбора контактов, личных кабинетов, рекламных трекеров и сторонней аналитики.
+          Переписка по заказу ведётся напрямую по вашему выбору — в Telegram ({siteConfig.telegramHandle}){siteConfig.avitoUrl ? ' или на Авито' : ''}.
+        </p>
+        <p>
+          В опубликованных разборах работ не размещаются имена, телефоны, серийные номера и иные персональные данные владельцев устройств.
+          При отправке техники из другого города условия упаковки и доставки ({siteConfig.deliveryNote}) согласуются заранее в переписке.
+        </p>
+      </article>
+
+      <div class="btn-row" style="margin-top:26px;">
+        <a href="/contacts/" class="pill-lime">Контакты и доставка →</a>
+        <a href="/" class="pill-glass">← На главную</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

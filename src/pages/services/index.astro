@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { services, priceModelLabels, siteConfig } from '../../data/catalog';
+import { services, devices, priceModelLabels, siteConfig } from '../../data/catalog';
+const getFirstDev = (slug: string) => devices.find((d) => d.slug === slug);
 ---
 <BaseLayout
   title="Услуги и цены — настройка и ремонт портативных консолей"
@@ -17,25 +18,39 @@ import { services, priceModelLabels, siteConfig } from '../../data/catalog';
         Фиксированные ставки на типовые работы и прозрачная смета для сложного ремонта.
         <strong>Запчасти и расходники всегда учитываются отдельно.</strong>
       </p>
+      <div class="sp-chips-row" style="margin-top:18px;">
+        <a href="/devices/steam-deck/" class="sp-fact" style="text-decoration:none;">Steam Deck</a>
+        <a href="/devices/rog-ally/" class="sp-fact" style="text-decoration:none;">ROG Ally</a>
+        <a href="/devices/nintendo-switch/" class="sp-fact" style="text-decoration:none;">Switch</a>
+        <a href="/devices/anbernic/" class="sp-fact" style="text-decoration:none;">Anbernic</a>
+        <a href="/devices/retroid-pocket/" class="sp-fact" style="text-decoration:none;">Retroid</a>
+        <a href="/devices/" class="sp-fact" style="text-decoration:none;border-color:rgba(var(--lime-rgb),0.45);color:var(--lime);">Все устройства →</a>
+      </div>
     </div>
   </section>
 
   <section class="sec" style="padding-top:16px;">
     <div class="wrap">
       <div class="dev-ledger spotlight-surface" data-reveal>
-        {services.map((s) => (
-          <a href={`/services/${s.deviceSlugs[0]}/${s.slug}/`} class="dl-row">
-            <div class="dl-main">
-              <h3>{s.name}</h3>
-              <p>{s.summary}</p>
-            </div>
-            <div class="dl-meta">
-              <span class="dl-price">{s.priceLabel}</span>
-              <span class="dl-term">{priceModelLabels[s.priceModel]} · {s.remote ? 'очно / онлайн' : 'очно · СПб'} · {s.term}</span>
-            </div>
-            <span class="dl-arr" aria-hidden="true">→</span>
-          </a>
-        ))}
+        {services.map((s) => {
+          const sampleDev = getFirstDev(s.deviceSlugs[0]);
+          return (
+            <a href={`/services/${s.deviceSlugs[0]}/${s.slug}/`} class="dl-row">
+              <div class="dl-main">
+                <h3>{s.name}</h3>
+                <p>{s.summary}</p>
+                <span class="dl-term" style="margin-top:6px;">
+                  Совместимо: {s.deviceSlugs.length} платформ · разбор на примере {sampleDev?.shortName || s.deviceSlugs[0]}
+                </span>
+              </div>
+              <div class="dl-meta">
+                <span class="dl-price">{s.priceLabel}</span>
+                <span class="dl-term">{priceModelLabels[s.priceModel]} · {s.remote ? 'очно / онлайн' : 'очно · СПб'} · {s.term}</span>
+              </div>
+              <span class="dl-arr" aria-hidden="true">→</span>
+            </a>
+          );
+        })}
       </div>
 
       <div class="btn-row" style="margin-top:28px;">

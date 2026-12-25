@@ -2,14 +2,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import SlotCanvas from '../components/SlotCanvas.astro';
 import { siteConfig } from '../data/catalog';
 
 const slotDir = path.resolve(process.cwd(), 'public/media/slots');
+const posterDir = path.join(slotDir, 'posters');
 const findSlotMedia = (id: string) => {
   const webm = fs.existsSync(path.join(slotDir, `${id}.webm`)) ? `/media/slots/${id}.webm` : null;
   const mp4 = fs.existsSync(path.join(slotDir, `${id}.mp4`)) ? `/media/slots/${id}.mp4` : null;
-  return webm || mp4 ? { webm, mp4 } : null;
+  const poster = fs.existsSync(path.join(posterDir, `${id}.jpg`)) ? `/media/slots/posters/${id}.jpg` : null;
+  return webm || mp4 ? { webm, mp4, poster } : null;
 };
 
 const tgOrder = `${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравствуйте! Хочу оформить заявку через сайт RATIO.\nУстройство:\nЗадача:')}`;
@@ -22,11 +23,11 @@ const consoleSlots: Array<{
   sub: string;
   tag: string;
   href: string;
-  media: { webm: string | null; mp4: string | null } | null;
+  media: { webm: string | null; mp4: string | null; poster: string | null } | null;
 }> = [
   { id: 'x86-handheld', scene: 'x86',     name: 'SteamOS / Win',   sub: 'Deck · Ally · Legion · GPD',      tag: 'X86 / DUAL-BOOT',    href: '/devices/steam-deck/' },
   { id: 'android',      scene: 'android', name: 'Android-консоли', sub: 'Odin · Pocket · Retroid · RG',    tag: 'ANDROID / ЛАУНЧЕР', href: '/devices/retroid-pocket/' },
-  { id: 'linux',        scene: 'linux',   name: 'Linux-консоли',   sub: 'Anbernic XX · TrimUI · Miyoo',         tag: 'LINUX / РЕТРО',      href: '/devices/anbernic/' },
+  { id: 'linux',        scene: 'linux',   name: 'Linux-консоли',   sub: 'Anbernic XX · TrimUI · Miyoo · R36S',  tag: 'LINUX / РЕТРО',      href: '/devices/anbernic/' },
   { id: 'switch',       scene: 'switch',  name: 'Nintendo Switch', sub: 'OLED · Lite · v1 / v2',                tag: 'РЕМОНТ И ТО',        href: '/devices/nintendo-switch/' },
   { id: 'vita',         scene: 'vita',    name: 'PS Vita / PSP',   sub: 'Vita 1000/2000 · PSP 1–3k',            tag: 'SONY',               href: '/devices/ps-vita/' },
   { id: 'n3ds',         scene: 'n3ds',    name: 'Nintendo 3DS',    sub: '3DS · New 3DS XL · 2DS',               tag: 'DUAL-SCREEN',        href: '/devices/nintendo-3ds/' }
@@ -46,6 +47,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
   { name: 'Anbernic',        href: '/devices/anbernic/',        tag: 'Linux / Android' },
   { name: 'TrimUI',          href: '/devices/trimui-miyoo/',    tag: 'Linux · RetroArch' },
   { name: 'Miyoo',           href: '/devices/trimui-miyoo/',    tag: 'Linux · RetroArch' },
+  { name: 'R36S',            href: '/devices/trimui-miyoo/',    tag: 'Linux · настройка' },
   { name: 'Switch',          href: '/devices/nintendo-switch/', tag: 'Ремонт · ТО' },
   { name: '3DS',             href: '/devices/nintendo-3ds/',    tag: 'Dual-screen · ТО' },
   { name: 'PS Vita / PSP',   href: '/devices/ps-vita/',         tag: 'Sony · настройка' }
@@ -57,17 +59,9 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
 >
   <section class="hero">
     <div class="wrap">
-      <div class="hero-kicker">
-        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M5 7h10l-3 4H4l1-4Z" fill="#FFFFFF"/>
-          <path d="M9 13h10l-1 4H8l1-4Z" class="accent-fill"/>
-        </svg>
-        <span>{siteConfig.brand}</span>
-      </div>
-
       <h1 class="hero-title">
         Ремонт и настройка
-        <span class="lime hero-rotator" id="brand-rotator" data-fx="type" data-color="turq" aria-live="polite">портативных консолей</span>
+        <span class="lime hero-rotator" id="brand-rotator" data-fx="type" data-color="turq">портативных консолей</span>
         в СПб и по России
       </h1>
 
@@ -75,20 +69,22 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
         <a href={tgOrder} target="_blank" rel="noopener noreferrer" class="pill-lime">
           Оформить заявку
         </a>
-        <a href={tgChat} target="_blank" rel="noopener noreferrer" class="pill-glass">
-          Связаться с нами
+        <a href="#consoles" class="pill-glass">
+          Выбрать консоль ↓
         </a>
-        <a href="/about/" class="pill-glass">
-          О нас
+        <a href="#pricing" class="pill-glass">
+          Цены
         </a>
       </div>
 
-      <div class="console-strip" aria-label="Выбор консоли">
+      <div class="console-strip" id="consoles" aria-label="Выбор консоли">
         {consoleSlots.map((slot, i) => (
-          <a href={slot.href} class={`console-slot spotlight-surface tilt-card has-canvas ${slot.media ? 'has-video' : ''}`} aria-label={`Выбрать ${slot.name}`}>
-            <SlotCanvas scene={slot.scene} hidden={Boolean(slot.media)} />
+          <a href={slot.href} class={`console-slot spotlight-surface tilt-card ${slot.media ? 'has-video' : ''}`} aria-label={`Выбрать ${slot.name}`}>
+            {slot.media?.poster && (
+              <img class="slot-poster" src={slot.media.poster} alt="" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" aria-hidden="true" />
+            )}
             {slot.media && (
-              <video class="slot-video" data-slot-id={slot.id} data-hover-play muted loop playsinline preload="auto" aria-hidden="true">
+              <video class="slot-video" data-slot-id={slot.id} data-hover-play muted loop playsinline preload="metadata" poster={slot.media.poster || undefined} aria-hidden="true">
                 {slot.media.webm && <source src={slot.media.webm} type="video/webm" />}
                 {slot.media.mp4 && <source src={slot.media.mp4} type="video/mp4" />}
               </video>
@@ -105,6 +101,11 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
               <span>выбрать →</span>
             </div>
           </a>
+        ))}
+      </div>
+      <div class="cs-dots" id="cs-dots" aria-hidden="true">
+        {consoleSlots.map((_, i) => (
+          <span class={i === 0 ? 'is-active' : ''}></span>
         ))}
       </div>
     </div>
@@ -129,7 +130,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
             <div class="bento-tracker" aria-label="Этапы ведения заказа">
               <div class="bt-head">
                 <span class="bt-dot" aria-hidden="true"></span>
-                <span>ЭТАПЫ · 1:1 · НАЖМИ</span>
+                <span>ЭТАПЫ · ОДИН МАСТЕР · НАЖМИ</span>
               </div>
               <ol class="bt-steps" role="tablist" aria-label="Выбор этапа работы">
                 <li>
@@ -163,9 +164,13 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
 
         <article class="bento-card spotlight-surface tilt-card" data-reveal>
           <span class="bc-eyebrow">Доверие и прозрачность</span>
-          <h3 class="bc-title">Выполненные работы и подтверждённые отзывы на Авито.</h3>
+          <h3 class="bc-title">
+            {siteConfig.avitoUrl
+              ? 'Выполненные работы и подтверждённые отзывы на Авито.'
+              : 'Выполненные работы и фотофиксация ключевых этапов.'}
+          </h3>
           <div class="bc-stat">
-            <span class="bc-num">1:1</span>
+            <span class="bc-num">1 на 1</span>
             {siteConfig.avitoUrl ? (
               <a href={siteConfig.avitoUrl} target="_blank" rel="noopener noreferrer" class="text-link">
                 Смотреть отзывы на Авито ↗
@@ -300,7 +305,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
         </article>
       </div>
 
-      <p class="pr-footnote" data-reveal>
+      <p class="pr-footnote">
         <span>*</span> Запчасти и расходники (SSD, АКБ, стики) учитываются отдельно и согласуются до старта работ. Оплата после проверки результата.
       </p>
     </div>
@@ -330,7 +335,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
         <div class="remote-console" id="remote-console" data-tg-base={siteConfig.telegramUrl} aria-label="Интерактивный план онлайн-сессии">
           <div class="rc-head">
             <span class="rc-live"><i aria-hidden="true"></i> Онлайн · СПб ↔ РФ</span>
-            <span class="rc-eta" id="rc-eta">~60–90 мин · от 3 500 ₽</span>
+            <span class="rc-eta" id="rc-eta">~60–90 мин · от 3 500 ₽ (Dual-boot — 5 500 ₽)</span>
           </div>
 
           <div class="rc-tabs" role="tablist" aria-label="Выбор платформы">
@@ -357,8 +362,8 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
           <p class="rc-req" id="rc-req"><span>Нужно от вас:</span> Wi-Fi, заряд ≥ 60% и свободные 20–30 ГБ</p>
 
           <div class="rc-foot">
-            <span class="rc-via" id="rc-via">AnyDesk · RustDesk · Telegram</span>
-            <a class="rc-tg-cta" id="rc-tg-cta" href={tgOrder} target="_blank" rel="noopener">Записаться по SteamOS →</a>
+            <span class="rc-via" id="rc-via">AnyDesk / RustDesk · по коду · Telegram</span>
+            <a class="rc-tg-cta" id="rc-tg-cta" href={tgOrder} target="_blank" rel="noopener noreferrer">Записаться по SteamOS →</a>
           </div>
         </div>
       </div>
@@ -397,34 +402,34 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
 
         <details class="faq-item">
           <summary>
-            <span>Как проходит удалённая настройка, если я не в СПб?</span>
+            <span>Безопасно ли удалённое подключение?</span>
             <i aria-hidden="true"></i>
           </summary>
           <p>
-            Для SteamOS и Windows подключаемся через AnyDesk или RustDesk в удобное время. Для Android и Linux — ведём по шагам
-            через ПК и Telegram (со сборкой нужных файлов). После работы проверяем всё вместе.
+            Для SteamOS и Windows подключаемся через AnyDesk или RustDesk строго по одноразовому коду и только с вашего согласия —
+            после сессии вы закрываете доступ, пароли не сохраняются. Для Android и Linux вообще работаем по шагам без удалённого доступа.
           </p>
         </details>
 
         <details class="faq-item">
           <summary>
-            <span>Сколько времени занимает ремонт или настройка?</span>
+            <span>Есть ли гарантия и как с Windows 11?</span>
             <i aria-hidden="true"></i>
           </summary>
           <p>
-            Онлайн-настройка, ТО охлаждения, замена SSD и Dual-boot обычно занимают 1 день (удалённая сессия — 40–90 минут).
-            Сложный ремонт после падения или залития — от 2 дней после согласования сметы и наличия деталей.
+            Условия и срок гарантии на выполненные работы фиксируются при выдаче (при необходимости оформляем акт).
+            Windows 11 устанавливается с вашей лицензией или без активации — на ваш выбор.
           </p>
         </details>
 
         <details class="faq-item">
           <summary>
-            <span>Можно ли отправить консоль из другого города?</span>
+            <span>Где приём в СПб и можно ли отправить из другого города?</span>
             <i aria-hidden="true"></i>
           </summary>
           <p>
-            Если задача программная — отправлять не нужно, решим онлайн. Если нужен очный ремонт или ТО, пересылку из регионов
-            можно обсудить в Telegram: подскажем, как безопасно упаковать устройство.
+            Очно принимаем на {siteConfig.district}. Доступна {siteConfig.deliveryNote}.
+            Если задача программная — отправлять консоль не нужно, решим онлайн.
           </p>
         </details>
       </div>
@@ -438,7 +443,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
           <span class="sp-kicker">Бесплатная консультация</span>
           <h2 class="fc-title">Не уверены, что с консолью?</h2>
           <p class="fc-text">
-            Напишите модель и пару слов о задаче или симптомах — подскажу честный план, ориентир по срокам и нужно ли вообще ехать в мастерскую.
+            Напишите модель и пару слов о задаче или симптомах — ответит сам мастер: подскажет честный план, ориентир по срокам и нужно ли вообще ехать в мастерскую.
           </p>
         </div>
         <div class="fc-actions">
@@ -487,14 +492,12 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
   const stopVid = (host: Element, vid: HTMLVideoElement) => {
     host.classList.remove('is-playing');
     vid.pause();
-    try { vid.currentTime = 0.04; } catch {}
   };
 
   slotVideos.forEach((vid) => {
     const setupVideo = () => {
       // Auto-speed 8s Veo clips down to ~4.4s; keep native 4s clips at 1.0x
       vid.playbackRate = vid.duration > 5.5 ? 1.8 : 1.0;
-      try { if (vid.paused && vid.currentTime < 0.04) vid.currentTime = 0.04; } catch {}
     };
     if (vid.readyState >= 1) setupVideo();
     else vid.addEventListener('loadedmetadata', setupVideo, { once: true });
@@ -506,6 +509,30 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
       host.addEventListener('pointerleave', () => stopVid(host, vid));
     }
   });
+
+  // Mobile carousel pagination dots synced to horizontal scroll
+  const csStrip = document.getElementById('consoles');
+  const csDots = Array.from(document.querySelectorAll<HTMLSpanElement>('#cs-dots span'));
+  if (csStrip && csDots.length) {
+    const csCards = Array.from(csStrip.querySelectorAll<HTMLElement>('.console-slot'));
+    let dotRaf = 0;
+    const syncDots = () => {
+      dotRaf = 0;
+      const mid = csStrip.getBoundingClientRect().left + csStrip.clientWidth / 2;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      csCards.forEach((card, i) => {
+        const r = card.getBoundingClientRect();
+        const dist = Math.abs(r.left + r.width / 2 - mid);
+        if (dist < bestDist) { bestDist = dist; bestIdx = i; }
+      });
+      csDots.forEach((d, i) => d.classList.toggle('is-active', i === bestIdx));
+    };
+    csStrip.addEventListener('scroll', () => {
+      if (!dotRaf) dotRaf = requestAnimationFrame(syncDots);
+    }, { passive: true });
+    syncDots();
+  }
 
   if (isTouchMode && slotVideos.length) {
     const strip = document.querySelector<HTMLElement>('.console-strip');
@@ -757,8 +784,8 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
   const remotePresets: Record<string, RemotePreset> = {
     steamos: {
       label: 'SteamOS',
-      eta: '~60–90 мин · от 3 500 ₽',
-      via: 'AnyDesk · RustDesk · Telegram',
+      eta: '~60–90 мин · от 3 500 ₽ (Dual-boot — 5 500 ₽)',
+      via: 'AnyDesk / RustDesk · по коду · Telegram',
       req: 'Wi-Fi, заряд ≥ 60% и свободные 20–30 ГБ',
       brands: ['Steam Deck', 'Bazzite', 'Другая'],
       items: [
@@ -771,7 +798,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
     windows: {
       label: 'Windows',
       eta: '~60–90 мин · от 3 500 ₽',
-      via: 'AnyDesk · RustDesk · Telegram',
+      via: 'AnyDesk / RustDesk · по коду · Telegram',
       req: 'Wi-Fi, зарядка от сети и доступ в Windows',
       brands: ['ROG Ally', 'Legion Go', 'GPD', 'AYANEO', 'MSI Claw', 'Другая'],
       items: [
@@ -861,21 +888,25 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
     const data = remotePresets[activeDev];
     if (!data || !rcBrands) return;
     const current = rcBrandSelected[activeDev];
-    rcBrands.innerHTML = data.brands
-      .map((b) => `<button type="button" class="rc-brand${current === b ? ' is-active' : ''}" data-brand="${b}" aria-pressed="${current === b}">${b}</button>`)
-      .join('');
-    rcBrands.querySelectorAll<HTMLButtonElement>('.rc-brand').forEach((btn) => {
+    rcBrands.replaceChildren();
+    data.brands.forEach((b) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `rc-brand${current === b ? ' is-active' : ''}`;
+      btn.dataset.brand = b;
+      btn.setAttribute('aria-pressed', String(current === b));
+      btn.textContent = b;
       btn.addEventListener('click', () => {
-        const brand = btn.dataset.brand || '';
-        const next = rcBrandSelected[activeDev] === brand ? null : brand;
+        const next = rcBrandSelected[activeDev] === b ? null : b;
         rcBrandSelected[activeDev] = next;
-        rcBrands.querySelectorAll<HTMLButtonElement>('.rc-brand').forEach((b) => {
-          const on = b.dataset.brand === next;
-          b.classList.toggle('is-active', on);
-          b.setAttribute('aria-pressed', String(on));
+        rcBrands.querySelectorAll<HTMLButtonElement>('.rc-brand').forEach((elBtn) => {
+          const on = elBtn.dataset.brand === next;
+          elBtn.classList.toggle('is-active', on);
+          elBtn.setAttribute('aria-pressed', String(on));
         });
         updateRcMeta();
       });
+      rcBrands.appendChild(btn);
     });
   };
 
@@ -900,16 +931,47 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
     const sel = rcSelection[activeDev] || new Set<number>();
     if (rcEta) rcEta.textContent = data.eta;
     if (rcVia) rcVia.textContent = data.via;
-    if (rcReq) rcReq.innerHTML = `<span>Нужно от вас:</span> ${data.req}`;
+    if (rcReq) {
+      const lbl = document.createElement('span');
+      lbl.textContent = 'Нужно от вас: ';
+      rcReq.replaceChildren(lbl, document.createTextNode(data.req));
+    }
     renderRcBrands();
-    rcList.innerHTML = data.items
-      .map(([title, sub], i) => {
-        const on = sel.has(i);
-        const num = String(i + 1).padStart(2, '0');
-        const delay = animate ? ` style="--rc-delay:${i * 40}ms"` : '';
-        return `<li class="${animate ? 'rc-anim' : ''}"${delay}><button type="button" class="rc-item${on ? ' is-selected' : ''}" aria-pressed="${on}" data-idx="${i}"><span class="rc-num">${num}</span><span class="rc-txt"><strong>${title}</strong><small>${sub}</small></span><span class="rc-box" aria-hidden="true">✓</span></button></li>`;
-      })
-      .join('');
+    rcList.replaceChildren();
+    data.items.forEach(([title, sub], i) => {
+      const on = sel.has(i);
+      const li = document.createElement('li');
+      if (animate) {
+        li.className = 'rc-anim';
+        li.style.setProperty('--rc-delay', `${i * 40}ms`);
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `rc-item${on ? ' is-selected' : ''}`;
+      btn.setAttribute('aria-pressed', String(on));
+      btn.dataset.idx = String(i);
+
+      const num = document.createElement('span');
+      num.className = 'rc-num';
+      num.textContent = String(i + 1).padStart(2, '0');
+
+      const txt = document.createElement('span');
+      txt.className = 'rc-txt';
+      const st = document.createElement('strong');
+      st.textContent = title;
+      const sm = document.createElement('small');
+      sm.textContent = sub;
+      txt.append(st, sm);
+
+      const box = document.createElement('span');
+      box.className = 'rc-box';
+      box.setAttribute('aria-hidden', 'true');
+      box.textContent = '✓';
+
+      btn.append(num, txt, box);
+      li.appendChild(btn);
+      rcList.appendChild(li);
+    });
     bindRcItems();
     updateRcMeta();
   };
@@ -983,7 +1045,8 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
         best.classList.add('is-center');
         lastCenterItem = best;
         if (focusLink && focusName && focusTag) {
-          focusLink.href = best.getAttribute('href') || '/devices/';
+          const fallbackDevicesHref = document.querySelector<HTMLAnchorElement>('.head-nav a[href*="devices"]')?.getAttribute('href') || '/devices/';
+          focusLink.href = best.getAttribute('href') || fallbackDevicesHref;
           focusName.textContent = best.dataset.name || best.textContent?.trim() || '';
           focusTag.textContent = best.dataset.tag || '';
         }

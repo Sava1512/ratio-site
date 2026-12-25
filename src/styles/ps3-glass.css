@@ -91,19 +91,27 @@ html, body {
     linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, transparent 18%, transparent 80%, rgba(0, 0, 0, 0.7) 100%);
 }
 
-/* Floating Liquid Glass Header Pill */
+/* Floating Liquid Glass Header Pill (rich smoked tint so scrolling H2s never bleed through!) */
 .head-pill {
   background:
-    linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 45%, rgba(255, 255, 255, 0.09) 100%),
-    rgba(6, 10, 20, 0.44);
-  backdrop-filter: blur(12px) saturate(120%);
-  -webkit-backdrop-filter: blur(12px) saturate(120%);
+    linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0.06) 100%),
+    rgba(6, 12, 20, 0.88);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
-    0 18px 48px rgba(0, 0, 0, 0.56),
+    0 18px 48px rgba(0, 0, 0, 0.66),
     0 0 28px rgba(var(--lime-rgb), 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.44),
     inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+.mob-panel {
+  z-index: 300;
+  background: #070d15;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 /* Primary Pill — Sony/Apple Pearl Liquid Glass */
@@ -441,8 +449,8 @@ html, body {
     width: calc(100% - 20px);
     max-width: calc(100vw - 20px);
     background:
-      linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 45%, rgba(255, 255, 255, 0.08) 100%),
-      rgba(4, 10, 18, 0.74);
+      linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0.06) 100%),
+      rgba(4, 10, 18, 0.90);
   }
   .hero-title {
     font-size: clamp(26px, 7.6vw, 38px);
@@ -477,7 +485,27 @@ html, body {
   .console-slot .cs-name { font-size: 16.5px; }
   .console-slot .cs-sub { font-size: 10.5px; }
   .console-slot .cs-pill { font-size: 8px; padding: 3px 8px; }
+  .cs-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .cs-dots span {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24);
+    transition: width 220ms var(--ease), background 220ms var(--ease);
+  }
+  .cs-dots span.is-active {
+    width: 20px;
+    background: var(--lime);
+  }
 }
+.cs-dots { display: none; }
+@media (max-width: 520px) { .cs-dots { display: flex; } }
 
 /* Shared Smoked 2026 Liquid Glass Bevel for ALL Cards (single crisp rim, zero double-border!) */
 .console-slot,
@@ -1337,10 +1365,38 @@ html, body {
   opacity: 1;
   transform: scale(calc(var(--v-scale) * 1.04));
 }
+.slot-poster {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  object-fit: cover;
+  object-position: center 52%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 280ms var(--ease), transform 420ms var(--ease);
+}
+.slot-poster[src*="n3ds"] { object-position: center 40%; }
+.console-slot.is-playing .slot-poster,
+.dev-video-card.is-playing .slot-poster {
+  opacity: 0;
+  transform: scale(1.04);
+}
+.console-slot:hover .slot-poster,
+.dev-video-card:hover .slot-poster {
+  transform: scale(1.04);
+}
 .has-video .cs-head,
 .has-video .cs-empty-foot {
   position: relative;
-  z-index: 2;
+  z-index: 3;
+}
+.cs-empty-foot {
+  color: rgba(255, 255, 255, 0.64);
+}
+@media (hover: none), (pointer: coarse) {
+  .cs-hover-hint { display: none; }
 }
 
 /* ==================== WORD MARQUEE (FRAMELESS SCOPE RIBBON) ==================== */
@@ -1644,7 +1700,8 @@ html, body {
   .rc-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .rc-tab {
-  padding: 7px 6px;
+  min-height: 40px;
+  padding: 8px 6px;
   border-radius: 10px;
   font-size: 11.5px;
   font-weight: 500;
@@ -1664,17 +1721,18 @@ html, body {
 .rc-brands {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
 }
 .rc-brand {
-  padding: 4px 10px;
+  min-height: 36px;
+  padding: 6px 12px;
   border-radius: 999px;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 10.5px;
   letter-spacing: 0.02em;
-  color: rgba(226, 248, 244, 0.72);
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(226, 248, 244, 0.78);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   cursor: pointer;
   transition: color 160ms var(--ease), background 160ms var(--ease), border-color 160ms var(--ease);
 }
@@ -1807,10 +1865,11 @@ html, body {
 .rc-tg-cta {
   display: inline-flex;
   align-items: center;
-  padding: 7px 13px;
+  min-height: 40px;
+  padding: 9px 15px;
   border-radius: 999px;
   font-family: var(--sans);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: #031512;
   background: var(--lime);
@@ -1818,6 +1877,8 @@ html, body {
   white-space: nowrap;
   transition: transform 160ms var(--ease), filter 160ms var(--ease);
 }
+.foot-col a { padding: 8px 0; }
+.head-pill .brand-link { width: max-content; justify-self: start; }
 .rc-tg-cta:hover { transform: translateY(-1px); filter: brightness(1.06); }
 @media (max-width: 520px) {
   .rc-foot { flex-direction: column; align-items: stretch; }

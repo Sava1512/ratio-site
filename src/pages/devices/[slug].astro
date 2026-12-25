@@ -35,6 +35,8 @@ const preferredSlot = slotMap[device.slug] || 'x86-handheld';
 const hasDedicatedVideo = fs.existsSync(path.resolve(process.cwd(), 'public/media/slots', `${preferredSlot}.mp4`));
 const slotId = hasDedicatedVideo ? preferredSlot : 'x86-handheld';
 const videoSrc = `/media/slots/${slotId}.mp4`;
+const posterSrc = `/media/slots/posters/${slotId}.jpg`;
+const groupBadge = device.slug === 'ayaneo' ? 'Windows / Android' : deviceGroups[device.group];
 const hasRemote = devServices.some((s) => s.remote);
 const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent(`Здравствуйте! Интересует обслуживание / настройка ${device.name}.`)}`;
 ---
@@ -50,7 +52,7 @@ const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent(`Здравс
 
       <div class="dev-hero-card spotlight-surface" data-reveal>
         <div class="dev-hero-copy">
-          <span class="sp-kicker">{deviceGroups[device.group]}</span>
+          <span class="sp-kicker">{groupBadge}</span>
           <h1 class="dev-h1">{device.name}</h1>
           <p class="dev-lead">{device.summary}</p>
           <div class="sp-chips-row">
@@ -65,7 +67,8 @@ const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent(`Здравс
         </div>
 
         <div class="console-slot dev-video-card has-video" aria-label={`Превью ${device.name}`}>
-          <video class="slot-video" data-slot-id={slotId} data-hover-play muted loop playsinline preload="auto" aria-hidden="true">
+          <img class="slot-poster" src={posterSrc} alt="" loading="eager" decoding="async" aria-hidden="true" />
+          <video class="slot-video" data-slot-id={slotId} data-hover-play muted loop playsinline preload="metadata" poster={posterSrc} aria-hidden="true">
             <source src={videoSrc} type="video/mp4" />
           </video>
           <div class="cs-head">
@@ -74,7 +77,7 @@ const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent(`Здравс
           </div>
           <div class="cs-empty-foot">
             <span>RATIO</span>
-            <span>навести →</span>
+            <span class="cs-hover-hint">навести →</span>
           </div>
         </div>
       </div>
@@ -158,14 +161,13 @@ const tgUrl = `${siteConfig.telegramUrl}?text=${encodeURIComponent(`Здравс
   if (v && card) {
     const setup = () => {
       v.playbackRate = v.duration > 5.5 ? 1.8 : 1.0;
-      try { if (v.paused && v.currentTime < 0.04) v.currentTime = 0.04; } catch {}
     };
     if (v.readyState >= 1) setup();
     else v.addEventListener('loadedmetadata', setup, { once: true });
 
     if (!isTouch) {
       card.addEventListener('mouseenter', () => { card.classList.add('is-playing'); v.play().catch(() => {}); });
-      card.addEventListener('mouseleave', () => { card.classList.remove('is-playing'); v.pause(); try { v.currentTime = 0.04; } catch {} });
+      card.addEventListener('mouseleave', () => { card.classList.remove('is-playing'); v.pause(); });
     } else {
       card.classList.add('is-playing');
       v.play().catch(() => {});
