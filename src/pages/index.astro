@@ -3,6 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { siteConfig } from '../data/catalog';
+import { formatPrice } from '../data/pricing';
+
+const remoteEtas = {
+  steamos: `~60–90 мин · ${formatPrice('remoteX86')} (Dual-boot — ${formatPrice('dualBoot')})`,
+  windows: `~60–90 мин · ${formatPrice('remoteX86')}`,
+  android: `~45–75 мин · ${formatPrice('remoteAndroid')}`,
+  linux: `~40–60 мин · ${formatPrice('remoteLinux')}`
+};
 
 const slotDir = path.resolve(process.cwd(), 'public/media/slots');
 const posterDir = path.join(slotDir, 'posters');
@@ -253,13 +261,13 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
             <span class="pc-scope">Онлайн · РФ</span>
           </div>
           <div class="pr-price-row">
-            <span class="pc-price">от 2 500 ₽</span>
+            <span class="pc-price">{formatPrice('remoteBase')}</span>
             <span class="pr-unit">за сессию</span>
           </div>
           <dl class="pr-ledger">
-            <div><dt>Linux (Anbernic · TrimUI · Miyoo)</dt><dd>от 2 500 ₽</dd></div>
-            <div><dt>Android (Retroid · Odin · RG)</dt><dd>от 3 000 ₽</dd></div>
-            <div><dt>SteamOS / Win (Deck · Ally · GPD)</dt><dd>от 3 500 ₽</dd></div>
+            <div><dt>Linux (Anbernic · TrimUI · Miyoo · R36S)</dt><dd>{formatPrice('remoteLinux')}</dd></div>
+            <div><dt>Android (Retroid · Odin · RG)</dt><dd>{formatPrice('remoteAndroid')}</dd></div>
+            <div><dt>SteamOS / Win (Deck · Ally · GPD)</dt><dd>{formatPrice('remoteX86')}</dd></div>
             <div><dt>Памятка и тест в Telegram</dt><dd class="is-ok">включено</dd></div>
             <div><dt>Обычный срок</dt><dd>1 день</dd></div>
           </dl>
@@ -272,14 +280,14 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
             <span class="pc-tag">СПб · хит</span>
           </div>
           <div class="pr-price-row">
-            <span class="pc-price">5 500 ₽</span>
+            <span class="pc-price">{formatPrice('dualBoot')}</span>
             <span class="pr-unit">под ключ</span>
           </div>
           <dl class="pr-ledger">
-            <div><dt>Dual-boot SteamOS + Win 11</dt><dd>5 500 ₽</dd></div>
-            <div><dt>Замена SSD 2230 с переносом</dt><dd>от 3 500 ₽*</dd></div>
+            <div><dt>Dual-boot SteamOS + Win 11</dt><dd>{formatPrice('dualBoot')}</dd></div>
+            <div><dt>Замена SSD 2230 с переносом</dt><dd>{formatPrice('ssdUpgrade')}</dd></div>
             <div><dt>Драйверы APU, Wi-Fi и сон</dt><dd class="is-ok">включено</dd></div>
-            <div><dt>Пример: SSD + ТО (кейс)</dt><dd><a class="pr-case-link" href="/journal/exp-041-steam-deck-lcd-ssd-to/">6 500 ₽ →</a></dd></div>
+            <div><dt>Пример: SSD + ТО (кейс)</dt><dd><a class="pr-case-link" href="/journal/exp-041-steam-deck-lcd-ssd-to/">{formatPrice('caseSsdTo')} →</a></dd></div>
             <div><dt>Обычный срок</dt><dd>1 день</dd></div>
           </dl>
           <a href={`${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравствуйте! Интересует Dual-boot или апгрейд SSD на консоли.')}`} target="_blank" rel="noopener noreferrer" class="pill-lime pc-btn pr-cta-bottom">Записаться на апгрейд →</a>
@@ -291,14 +299,14 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
             <span class="pc-scope">СПб · железо</span>
           </div>
           <div class="pr-price-row">
-            <span class="pc-price">от 3 500 ₽</span>
+            <span class="pc-price">{formatPrice('coolingService', { forceFrom: true })}</span>
             <span class="pr-unit">по смете</span>
           </div>
           <dl class="pr-ledger">
-            <div><dt>ТО охлаждения и чистка</dt><dd>3 500 ₽</dd></div>
-            <div><dt>Замена аккумулятора</dt><dd>от 3 500 ₽*</dd></div>
-            <div><dt>Стики, кнопки, Type-C</dt><dd>по смете</dd></div>
-            <div><dt>Диагностика при ремонте</dt><dd class="is-ok">0 ₽</dd></div>
+            <div><dt>ТО охлаждения и чистка</dt><dd>{formatPrice('coolingService')}</dd></div>
+            <div><dt>Замена аккумулятора</dt><dd>{formatPrice('batteryReplacement', { forceFrom: true })}*</dd></div>
+            <div><dt>Стики (Hall Effect), кнопки, Type-C</dt><dd>{formatPrice('sticksHallEffect')}</dd></div>
+            <div><dt>Диагностика при ремонте</dt><dd class="is-ok">0 ₽ ({formatPrice('diagnostics')} без)</dd></div>
             <div><dt>Фотофиксация этапов</dt><dd class="is-ok">включено</dd></div>
           </dl>
           <a href={`${siteConfig.telegramUrl}?text=${encodeURIComponent('Здравствуйте! Нужна диагностика / ремонт или ТО консоли. Подскажите смету.')}`} target="_blank" rel="noopener noreferrer" class="pill-glass pc-btn pr-cta-bottom">Узнать смету →</a>
@@ -332,10 +340,10 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
           </div>
         </div>
 
-        <div class="remote-console" id="remote-console" data-tg-base={siteConfig.telegramUrl} aria-label="Интерактивный план онлайн-сессии">
+        <div class="remote-console" id="remote-console" data-tg-base={siteConfig.telegramUrl} data-remote-etas={JSON.stringify(remoteEtas)} aria-label="Интерактивный план онлайн-сессии">
           <div class="rc-head">
             <span class="rc-live"><i aria-hidden="true"></i> Онлайн · СПб ↔ РФ</span>
-            <span class="rc-eta" id="rc-eta">~60–90 мин · от 3 500 ₽ (Dual-boot — 5 500 ₽)</span>
+            <span class="rc-eta" id="rc-eta">{remoteEtas.steamos}</span>
           </div>
 
           <div class="rc-tabs" role="tablist" aria-label="Выбор платформы">
@@ -384,7 +392,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
             <i aria-hidden="true"></i>
           </summary>
           <p>
-            Для типовых работ ставка фиксирована: например, Dual-boot — 5 500 ₽, ТО охлаждения — 3 500 ₽, удалёнка — от 2 500 ₽.
+            Для типовых работ ставка фиксирована: например, Dual-boot — {formatPrice('dualBoot')}, ТО охлаждения — {formatPrice('coolingService')}, удалёнка — {formatPrice('remoteBase')}.
             Запчасти (SSD, АКБ, стики) согласуем отдельно до старта. Оплата — только после проверки результата.
           </p>
         </details>
@@ -781,10 +789,11 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
     brands: string[];
     items: Array<[string, string]>;
   }
+  const rcEtas = JSON.parse(document.getElementById('remote-console')?.dataset.remoteEtas || '{}') as Record<string, string>;
   const remotePresets: Record<string, RemotePreset> = {
     steamos: {
       label: 'SteamOS',
-      eta: '~60–90 мин · от 3 500 ₽ (Dual-boot — 5 500 ₽)',
+      eta: rcEtas.steamos || '~60–90 мин',
       via: 'AnyDesk / RustDesk · по коду · Telegram',
       req: 'Wi-Fi, заряд ≥ 60% и свободные 20–30 ГБ',
       brands: ['Steam Deck', 'Bazzite', 'Другая'],
@@ -797,7 +806,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
     },
     windows: {
       label: 'Windows',
-      eta: '~60–90 мин · от 3 500 ₽',
+      eta: rcEtas.windows || '~60–90 мин',
       via: 'AnyDesk / RustDesk · по коду · Telegram',
       req: 'Wi-Fi, зарядка от сети и доступ в Windows',
       brands: ['ROG Ally', 'Legion Go', 'GPD', 'AYANEO', 'MSI Claw', 'Другая'],
@@ -810,7 +819,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
     },
     android: {
       label: 'Android',
-      eta: '~45–75 мин · от 3 000 ₽',
+      eta: rcEtas.android || '~45–75 мин',
       via: 'ПК или экран в Telegram',
       req: 'Wi-Fi, Google-аккаунт и microSD с запасом места',
       brands: ['Retroid', 'AYN Odin', 'AYANEO', 'Anbernic RG', 'Другая'],
@@ -823,7 +832,7 @@ const platformsRow2: Array<{ name: string; href: string; tag: string }> = [
     },
     linux: {
       label: 'Linux',
-      eta: '~40–60 мин · от 2 500 ₽',
+      eta: rcEtas.linux || '~40–60 мин',
       via: 'Карта памяти + ПК · Telegram',
       req: 'ПК с картридером и microSD от 32 ГБ',
       brands: ['Anbernic XX', 'TrimUI', 'Miyoo', 'Powkiddy', 'Другая'],

@@ -1,0 +1,130 @@
+{
+  "_comment": "ЕДИНЫЙ ИСТОЧНИК ЦЕН RATIO. Меняй числа здесь или через npm run prices (Изменить_цены.bat), затем запусти sync.",
+  "currency": "₽",
+  "items": {
+    "remoteLinux": {
+      "label": "Настройка Linux-консоли (Anbernic · TrimUI · Miyoo · R36S)",
+      "mode": "from",
+      "min": 2500,
+      "max": null,
+      "suffix": "",
+      "term": "1 день"
+    },
+    "remoteAndroid": {
+      "label": "Настройка Android-консоли (Retroid · Odin · RG)",
+      "mode": "from",
+      "min": 3000,
+      "max": null,
+      "suffix": "",
+      "term": "1 день"
+    },
+    "remoteX86": {
+      "label": "Настройка SteamOS / Win (Deck · Ally · Legion · GPD)",
+      "mode": "from",
+      "min": 3500,
+      "max": null,
+      "suffix": "",
+      "term": "1 день"
+    },
+    "remoteSwitch": {
+      "label": "Настройка и обновление системного ПО Switch / 3DS",
+      "mode": "from",
+      "min": 2500,
+      "max": null,
+      "suffix": "",
+      "term": "1 день"
+    },
+    "remoteBase": {
+      "label": "Дистанционная программная настройка (база)",
+      "mode": "from",
+      "min": 2500,
+      "max": null,
+      "suffix": "",
+      "term": "1 день"
+    },
+    "dualBoot": {
+      "label": "Dual-boot SteamOS + Windows 11",
+      "mode": "fixed",
+      "min": 5500,
+      "max": null,
+      "suffix": "",
+      "term": "1 день"
+    },
+    "ssdUpgrade": {
+      "label": "Замена SSD NVMe 2230 / 2280 (работа)",
+      "mode": "from",
+      "min": 3500,
+      "max": null,
+      "suffix": "*",
+      "term": "1 день"
+    },
+    "coolingService": {
+      "label": "ТО охлаждения и чистка (термопаста / PTM7950)",
+      "mode": "fixed",
+      "min": 3500,
+      "max": null,
+      "suffix": "",
+      "term": "1 день"
+    },
+    "batteryReplacement": {
+      "label": "Замена аккумулятора (работа)",
+      "mode": "range",
+      "min": 3500,
+      "max": 5500,
+      "suffix": "",
+      "term": "1–2 дня"
+    },
+    "sticksHallEffect": {
+      "label": "Замена стиков (в т.ч. Hall Effect)",
+      "mode": "custom",
+      "min": null,
+      "max": null,
+      "customLabel": "по смете",
+      "avitoFallback": "от 900 ₽",
+      "suffix": "",
+      "term": "1 день"
+    },
+    "buttonsRepair": {
+      "label": "Ремонт кнопок, бамперов, триггеров, Joy-Con",
+      "mode": "custom",
+      "min": null,
+      "max": null,
+      "customLabel": "по смете",
+      "avitoFallback": "от 900 ₽",
+      "suffix": "",
+      "term": "от 1 дня"
+    },
+    "diagnostics": {
+      "label": "Диагностика без ремонта (при ремонте — 0 ₽)",
+      "mode": "from",
+      "min": 500,
+      "max": null,
+      "suffix": "",
+      "term": "от 1 дня"
+    },
+    "dataTransfer": {
+      "label": "Перенос данных / настройка карты памяти",
+      "mode": "from",
+      "min": 1000,
+      "max": null,
+      "suffix": "",
+      "term": "1 день"
+    },
+    "urgentSurcharge": {
+      "label": "Срочно день в день (доплата)",
+      "mode": "plus",
+      "min": 1000,
+      "max": null,
+      "suffix": "",
+      "term": "в день обращения"
+    },
+    "caseSsdTo": {
+      "label": "Кейс EXP-041: SSD + ТО (работа)",
+      "mode": "fixed",
+      "min": 6500,
+      "max": null,
+      "suffix": "",
+      "term": "1 день"
+    }
+  }
+}

@@ -8,6 +8,8 @@
     "start": "astro dev --host 127.0.0.1 --port 4324",
     "build": "astro build",
     "build:s3": "astro build && powershell -NoProfile -Command \"if (Test-Path deploy_yandex_s3) { Remove-Item -Recurse -Force deploy_yandex_s3 }; Copy-Item -Recurse dist deploy_yandex_s3\"",
+    "prices": "node scripts/prices.mjs",
+    "prices:sync": "node scripts/prices.mjs sync",
     "preview": "astro preview --host 127.0.0.1 --port 4324",
     "astro": "astro"
   },
